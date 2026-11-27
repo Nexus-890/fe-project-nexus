@@ -239,7 +239,7 @@ export interface paths {
         head?: never;
         /**
          * Transition a product status
-         * @description Transitions are DRAFT -> ACTIVE, ACTIVE -> INACTIVE, INACTIVE -> ACTIVE; all other transitions return 400. Requires PRODUCT.UPDATE and SELLER or ADMIN, with owner or ADMIN access. Publishing ACTIVE checks the product seller's SELL eligibility through machine authentication. Active SELL restrictions return 403 CATALOG_REPUTATION_RESTRICTED with reason, action and restrictedUntil. A low score returns 403 CATALOG_REPUTATION_TOO_LOW. Unavailable/malformed eligibility or machine authentication fails closed with 503 CATALOG_REPUTATION_UNAVAILABLE. Unpublishing, editing and creating DRAFT products remain available.
+         * @description Transitions are DRAFT -> ACTIVE, ACTIVE -> INACTIVE, INACTIVE -> ACTIVE; all other transitions return 400. Requires PRODUCT.UPDATE and SELLER or ADMIN, with owner or ADMIN access. Publishing ACTIVE checks the product seller's SELL eligibility through machine authentication. Active SELL restrictions return 403 CATALOG_REPUTATION_RESTRICTED with reason, action and restrictedUntil. A low score returns 403 CATALOG_REPUTATION_TOO_LOW. Unavailable/malformed eligibility or machine authentication fails closed with 503 CATALOG_REPUTATION_UNAVAILABLE. Publishing also requires a declared costPrice for every ACTIVE SKU; a missing cost returns 409 CATALOG_SKU_COST_REQUIRED. Zero is valid. Unpublishing, editing and creating DRAFT products remain available.
          */
         patch: operations["changeProductStatus"];
         trace?: never;
@@ -259,7 +259,7 @@ export interface paths {
         put?: never;
         /**
          * Create a product SKU
-         * @description Access: requires PRODUCT.UPDATE. Ownership/business restriction: Product owner OR ADMIN; product must not be deleted.
+         * @description Requires PRODUCT.UPDATE and product owner or ADMIN access; the product must not be deleted. An ACTIVE listing requires a known purchase cost; missing cost returns 409 CATALOG_SKU_COST_REQUIRED. Draft SKUs may omit costPrice; updates that omit it preserve the stored value. Zero is a valid declared cost.
          */
         post: operations["createSku"];
         delete?: never;
@@ -282,7 +282,7 @@ export interface paths {
         get: operations["getSku"];
         /**
          * Update a SKU
-         * @description Access: requires PRODUCT.UPDATE. Ownership/business restriction: Product owner OR ADMIN; product must not be deleted.
+         * @description Requires PRODUCT.UPDATE and product owner or ADMIN access; the product must not be deleted. An ACTIVE listing requires a known purchase cost; missing cost returns 409 CATALOG_SKU_COST_REQUIRED. Draft SKUs may omit costPrice; updates that omit it preserve the stored value. Zero is a valid declared cost.
          */
         put: operations["updateSku"];
         post?: never;
@@ -3053,6 +3053,29 @@ export interface operations {
                     };
                 };
             };
+            /** @description Enter purchase costs for every ACTIVE SKU before publishing. Code CATALOG_SKU_COST_REQUIRED. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "type": "urn:problem:domain-error",
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "code": "CATALOG_SKU_COST_REQUIRED",
+                     *       "detail": "Enter a purchase cost for every active SKU before selling this product"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {integer} */
+                        status?: 409;
+                        /** @enum {string} */
+                        code?: "CATALOG_SKU_COST_REQUIRED";
+                    };
+                };
+            };
             /** @description Unsupported Media Type. Codes: `UNSUPPORTED_MEDIA_TYPE`. */
             415: {
                 headers: {
@@ -3402,7 +3425,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Conflict. Codes: `CATALOG_SKU_DUPLICATE`. */
+            /** @description Conflict. Codes: `CATALOG_SKU_DUPLICATE`, `CATALOG_SKU_COST_REQUIRED`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3412,7 +3435,7 @@ export interface operations {
                         /** @enum {integer} */
                         status?: 409;
                         /** @enum {string} */
-                        code?: "CATALOG_SKU_DUPLICATE";
+                        code?: "CATALOG_SKU_DUPLICATE" | "CATALOG_SKU_COST_REQUIRED";
                     };
                 };
             };
@@ -3765,7 +3788,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Conflict. Codes: `CATALOG_SKU_DUPLICATE`. */
+            /** @description Conflict. Codes: `CATALOG_SKU_DUPLICATE`, `CATALOG_SKU_COST_REQUIRED`. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3775,7 +3798,7 @@ export interface operations {
                         /** @enum {integer} */
                         status?: 409;
                         /** @enum {string} */
-                        code?: "CATALOG_SKU_DUPLICATE";
+                        code?: "CATALOG_SKU_DUPLICATE" | "CATALOG_SKU_COST_REQUIRED";
                     };
                 };
             };
