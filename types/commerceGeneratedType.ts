@@ -645,6 +645,26 @@ export interface paths {
         patch: operations["changeOrderStatus"];
         trace?: never;
     };
+    "/api/v1/orders/dead-letters/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List or replay Commerce dead letters
+         * @description ADMIN role required at the gateway and the service. Reads `nexus.commerce.dlq` from the beginning on every call (at most 1000 records; `truncated` is true beyond that) and never commits DLT offsets. `dryRun=true` lists the latest dead letter of each event, optionally narrowed to `eventIds`. `dryRun=false` needs `eventIds` (1-100) and republishes each named event to its original topic with the original key, value and non-DLT headers, so the Commerce consumer sees the same eventId and its processed-event marker keeps the replay idempotent. Other consumer groups of the original topic also receive the copy and rely on their own eventId deduplication. Only `nexus.auction.events`, `nexus.payment.events`, `nexus.inventory.events` and `nexus.shipment.events` are replayable; others return `UNSUPPORTED_TOPIC`. A failed send returns `FAILED` for that event and the call continues. Event ids missing from the DLT are listed in `notFound`. The replay and its actor are logged.
+         */
+        post: operations["replayCommerceDeadLetters"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}/confirm-receipt": {
         parameters: {
             query?: never;
@@ -1564,6 +1584,46 @@ export interface components {
             message: string;
             data: components["schemas"]["Order"][];
             page: components["schemas"]["PageInfo"];
+        };
+        DeadLetterReplayRequest: {
+            /** @description Events to list or replay. Required and non-empty when dryRun is false. */
+            eventIds?: string[];
+            /**
+             * @description true lists dead letters without publishing.
+             * @default false
+             */
+            dryRun: boolean;
+        };
+        DeadLetterReplayResult: {
+            dryRun: boolean;
+            /** @description DLT records read in this call. */
+            scanned: number;
+            /** @description true when the 1000-record scan limit was reached. */
+            truncated: boolean;
+            deadLetters: components["schemas"]["DeadLetter"][];
+            notFound: string[];
+        };
+        DeadLetter: {
+            /**
+             * Format: uuid
+             * @description null when the record is not a readable event envelope.
+             */
+            eventId?: string | null;
+            eventType?: string | null;
+            aggregateId?: string | null;
+            originalTopic: string | null;
+            key?: string | null;
+            /**
+             * Format: date-time
+             * @description Time the record was written to the DLT.
+             */
+            failedAt: string;
+            exceptionMessage?: string | null;
+            partition: number;
+            /** Format: int64 */
+            offset: number;
+            /** @enum {string} */
+            status: "FOUND" | "REPLAYED" | "FAILED" | "UNSUPPORTED_TOPIC";
         };
         ChangeOrderStatusResponse: {
             /** @default 0 */
@@ -7064,6 +7124,125 @@ export interface operations {
                         /** @enum {string} */
                         code?: "GATEWAY_TIMEOUT";
                     };
+                };
+            };
+        };
+    };
+    replayCommerceDeadLetters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "eventIds": [
+                 *         "7a000000-0000-4000-8000-000000000001"
+                 *       ],
+                 *       "dryRun": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["DeadLetterReplayRequest"];
+            };
+        };
+        responses: {
+            /** @description Dead letters listed or replayed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "code": 0,
+                     *       "message": "response success",
+                     *       "data": {
+                     *         "dryRun": false,
+                     *         "scanned": 3,
+                     *         "truncated": false,
+                     *         "deadLetters": [
+                     *           {
+                     *             "eventId": "7a000000-0000-4000-8000-000000000001",
+                     *             "eventType": "AuctionWon",
+                     *             "aggregateId": "a1000000-0000-4000-8000-000000000001",
+                     *             "originalTopic": "nexus.auction.events",
+                     *             "key": "a1000000-0000-4000-8000-000000000001",
+                     *             "failedAt": "2026-11-28T01:00:00Z",
+                     *             "exceptionMessage": "Catalog returned an invalid SKU response",
+                     *             "partition": 0,
+                     *             "offset": 4,
+                     *             "status": "REPLAYED"
+                     *           }
+                     *         ],
+                     *         "notFound": []
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @default 0 */
+                        code: number;
+                        /** @default response success */
+                        message: string;
+                        data: components["schemas"]["DeadLetterReplayResult"];
+                    };
+                };
+            };
+            /** @description Replay without eventIds, more than 100 eventIds, or a malformed body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Caller is not ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Gateway rate limit reached */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Kafka or the dead-letter topic is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
