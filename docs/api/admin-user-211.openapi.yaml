@@ -1831,7 +1831,7 @@ paths:
         - Users
       operationId: adminUpdateUser
       summary: Update permitted profile fields
-      description: Update permitted profile fields. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: Update permitted profile fields. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - USER.UPDATE
       x-required-roles:
@@ -2115,7 +2115,7 @@ paths:
         - Users
       operationId: adminDeleteUser
       summary: Delete profile according to USER_SOFT_DELETE and disable Keycloak sign-in
-      description: Delete profile according to USER_SOFT_DELETE and disable Keycloak sign-in. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: Delete profile according to USER_SOFT_DELETE and disable Keycloak sign-in. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - USER.DELETE
       x-required-roles:
@@ -2812,7 +2812,7 @@ paths:
         - Users
       operationId: adminCreateUser
       summary: Create user with fixed Keycloak roles
-      description: Create user with fixed Keycloak roles. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: Create user with fixed Keycloak roles. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - USER.CREATE
       x-required-roles:
@@ -3071,7 +3071,7 @@ paths:
         - Users
       operationId: adminChangePassword
       summary: Change password under Keycloak password policy
-      description: Change password under Keycloak password policy. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: Change password under Keycloak password policy. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - USER.CHANGE_PASSWORD
       x-required-roles:
@@ -3331,7 +3331,7 @@ paths:
         - Roles
       operationId: adminAssignRoles
       summary: Replace the fixed application role set
-      description: Replace the fixed application role set. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: Replace the fixed application role set. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - USER.UPDATE
       x-required-roles:
@@ -3595,7 +3595,7 @@ paths:
         - Users
       operationId: adminUnlockUser
       summary: Clear a current Keycloak brute-force lock
-      description: Clear a current Keycloak brute-force lock. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: Clear a current Keycloak brute-force lock. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - USER.UPDATE
       x-required-roles:
@@ -3850,7 +3850,7 @@ paths:
         - Roles
       operationId: listRoles
       summary: List fixed realm roles and their client permissions
-      description: List fixed realm roles and their client permissions. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: List fixed realm roles and their client permissions. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - ROLE.LIST
       x-required-roles:
@@ -4062,7 +4062,7 @@ paths:
         - Roles
       operationId: getRole
       summary: Read a fixed realm role by Keycloak ID
-      description: Read a fixed realm role by Keycloak ID. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: Read a fixed realm role by Keycloak ID. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - ROLE.VIEW
       x-required-roles:
@@ -4283,7 +4283,7 @@ paths:
         - Roles
       operationId: listPermissions
       summary: List nexus-web client role permissions
-      description: List nexus-web client role permissions. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+      description: List nexus-web client role permissions. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
       x-required-privileges:
         - ROLE.VIEW
       x-required-roles:

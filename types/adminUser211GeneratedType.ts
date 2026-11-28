@@ -58,13 +58,13 @@ export interface paths {
         get: operations["getUser"];
         /**
          * Update permitted profile fields
-         * @description Update permitted profile fields. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description Update permitted profile fields. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         put: operations["adminUpdateUser"];
         post?: never;
         /**
          * Delete profile according to USER_SOFT_DELETE and disable Keycloak sign-in
-         * @description Delete profile according to USER_SOFT_DELETE and disable Keycloak sign-in. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description Delete profile according to USER_SOFT_DELETE and disable Keycloak sign-in. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         delete: operations["adminDeleteUser"];
         options?: never;
@@ -87,7 +87,7 @@ export interface paths {
         put?: never;
         /**
          * Create user with fixed Keycloak roles
-         * @description Create user with fixed Keycloak roles. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description Create user with fixed Keycloak roles. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         post: operations["adminCreateUser"];
         delete?: never;
@@ -106,7 +106,7 @@ export interface paths {
         get?: never;
         /**
          * Change password under Keycloak password policy
-         * @description Change password under Keycloak password policy. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description Change password under Keycloak password policy. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         put: operations["adminChangePassword"];
         post?: never;
@@ -126,7 +126,7 @@ export interface paths {
         get?: never;
         /**
          * Replace the fixed application role set
-         * @description Replace the fixed application role set. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description Replace the fixed application role set. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         put: operations["adminAssignRoles"];
         post?: never;
@@ -147,7 +147,7 @@ export interface paths {
         put?: never;
         /**
          * Clear a current Keycloak brute-force lock
-         * @description Clear a current Keycloak brute-force lock. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description Clear a current Keycloak brute-force lock. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         post: operations["adminUnlockUser"];
         delete?: never;
@@ -165,7 +165,7 @@ export interface paths {
         };
         /**
          * List fixed realm roles and their client permissions
-         * @description List fixed realm roles and their client permissions. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description List fixed realm roles and their client permissions. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         get: operations["listRoles"];
         put?: never;
@@ -185,7 +185,7 @@ export interface paths {
         };
         /**
          * Read a fixed realm role by Keycloak ID
-         * @description Read a fixed realm role by Keycloak ID. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description Read a fixed realm role by Keycloak ID. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         get: operations["getRole"];
         put?: never;
@@ -205,7 +205,7 @@ export interface paths {
         };
         /**
          * List nexus-web client role permissions
-         * @description List nexus-web client role permissions. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/testing/admin-user-management.md for compensation and failure boundaries.
+         * @description List nexus-web client role permissions. Requires the named role and exact privilege. Keycloak owns credentials, realm roles and brute-force state; user_db stores the profile. See docs/operations/admin-user-management.md for compensation and failure boundaries.
          */
         get: operations["listPermissions"];
         put?: never;

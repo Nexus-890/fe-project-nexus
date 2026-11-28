@@ -9,7 +9,7 @@ export interface paths {
         };
         /**
          * List all 57 SRS configuration keys
-         * @description List all 57 SRS configuration keys. Reads Config Server sources and persistent overrides, and reads the four KEYCLOAK_MANAGED values from the current realm. SESSION_TIMEOUT_MINUTES is the realm SSO idle timeout and ACCESS_TOKEN_EXPIRY_MINUTES is the realm access-token lifespan, converted from seconds without truncating fractional minutes. MAX_LOGIN_ATTEMPTS is zero when brute-force protection is disabled; otherwise it is the realm failureFactor. PASSWORD_POLICY is the exact realm policy string. Historical SRS defaults and configuredValue are returned separately. An unavailable or invalid realm response fails the request with 503. Consumer refresh behavior is described in docs/testing/admin-user-management.md.
+         * @description List all 57 SRS configuration keys. Reads Config Server sources and persistent overrides, and reads the four KEYCLOAK_MANAGED values from the current realm. SESSION_TIMEOUT_MINUTES is the realm SSO idle timeout and ACCESS_TOKEN_EXPIRY_MINUTES is the realm access-token lifespan, converted from seconds without truncating fractional minutes. MAX_LOGIN_ATTEMPTS is zero when brute-force protection is disabled; otherwise it is the realm failureFactor. PASSWORD_POLICY is the exact realm policy string. Historical SRS defaults and configuredValue are returned separately. An unavailable or invalid realm response fails the request with 503. Consumer refresh behavior is described in docs/operations/admin-user-management.md.
          */
         get: operations["listSystemConfigs"];
         put?: never;
@@ -30,7 +30,7 @@ export interface paths {
         get?: never;
         /**
          * Update a typed key in its owning service configuration
-         * @description Update a typed key in its owning service configuration. Reads the per-service Config Server source and persistent overrides. Historical SRS defaults are returned separately. Consumer refresh behavior is described in docs/testing/admin-user-management.md.
+         * @description Update a typed key in its owning service configuration. Reads the per-service Config Server source and persistent overrides. Historical SRS defaults are returned separately. Consumer refresh behavior is described in docs/operations/admin-user-management.md.
          */
         put: operations["updateSystemConfig"];
         post?: never;
