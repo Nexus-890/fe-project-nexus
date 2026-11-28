@@ -11,7 +11,7 @@ import { sellerSalesDates } from "./sellerSalesFilters";
 import SellerReputation from "./SellerReputation";
 import SellerFulfilment from "./SellerFulfilment";
 
-const statuses: Record<string, string | undefined> = { "All": undefined, "To Ship": "PAID", "Shipping": "SHIPPED", "Delivered": "DELIVERED", "Completed": "COMPLETED", "Cancelled": "CANCELED", "Refunds": "REFUND_REQUESTED", "Refunded": "REFUNDED", "Awaiting Payment": "PENDING" };
+const statuses: Record<string, string | undefined> = { "All": undefined, "Awaiting Payment": "PENDING", "To Ship": "PAID", "Shipping": "SHIPPED", "Delivered": "DELIVERED", "Completed": "COMPLETED", "Refunds": "REFUND_REQUESTED", "Refunded": "REFUNDED", "Cancelled": "CANCELED" };
 const saleDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
 function SellerOrdersPage({ title = "Sales" }: { title?: string }) {

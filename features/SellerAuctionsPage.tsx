@@ -14,7 +14,7 @@ import { readBackofficeRoles, sellerAuctionHref } from "./backofficeAccess";
 import { SellerError, SellerHeading, SellerStatus, SellerTabs, sellerButton, sellerInput, sellerPrimary } from "../components/SellerUi";
 import type { SellerAuction, SellerAuctionStatus } from "../types/sellerAuctionType";
 
-const filters: Record<string, SellerAuctionStatus | undefined> = { Active: "ACTIVE", Scheduled: "SCHEDULED", Ended: "ENDED", Cancelled: "CANCELLED", All: undefined, Drafts: "CREATED", Won: "WON", Settled: "SETTLED", Failed: "FAILED", "Payment timeout": "PAYMENT_TIMEOUT" };
+const filters: Record<string, SellerAuctionStatus | undefined> = { All: undefined, Drafts: "CREATED", Scheduled: "SCHEDULED", Active: "ACTIVE", Ended: "ENDED", Won: "WON", Settled: "SETTLED", "Payment timeout": "PAYMENT_TIMEOUT", Failed: "FAILED", Cancelled: "CANCELLED" };
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 
 function AuctionDeadline({ auction }: { auction: SellerAuction }) {

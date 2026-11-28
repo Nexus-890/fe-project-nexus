@@ -10,12 +10,12 @@ const success = <T>(value: T): Result<T> => ({ ok: true, value });
 const failure = <T>(error: string): Result<T> => ({ ok: false, error });
 
 export const manualQueueViews = [
+  { id: "ALL", label: "All manual payouts", filters: {} },
   { id: "REVIEW", label: "Needs review", filters: { needsReview: true } },
   { id: "READY", label: "Ready to claim", filters: { status: ["PENDING"] } },
   { id: "MINE", label: "Claimed by me", filters: { claimedBy: "me" } },
   { id: "HELD", label: "On hold", filters: { status: ["ON_HOLD"] } },
   { id: "DISPUTES", label: "Seller disputes", filters: { hasOpenDispute: true } },
-  { id: "ALL", label: "All manual payouts", filters: {} },
 ] as const satisfies readonly { id: string; label: string; filters: ManualPayoutFilters }[];
 export type ManualQueueView = typeof manualQueueViews[number]["id"];
 
