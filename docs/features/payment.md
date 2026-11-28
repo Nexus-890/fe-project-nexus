@@ -24,11 +24,9 @@ Requests use the current scoped token and a session-specific private query key. 
 | Zero produces expired state | Short-deadline browser scenario, QR removal and disabled-copy assertions |
 | Refresh/reload preserves memo | Explicit refresh and cookie-restoration scenarios backed by persistent mock session |
 | Two shops use group total | Browser fixture total `200000 + 150000 = 350000`; actual backend controller test uses two instructions and validates QR amount |
-| QR visible at 375×812, no horizontal scrolling | Browser QR bounds/overflow assertions and captured mobile screenshot |
+| QR visible at 375×812, no horizontal scrolling | Browser QR bounds/overflow assertions  |
 
 Run `npm run test:payment` for the dedicated browser suite. It starts the real Next app and a local Postman simulation on separate ports (3104/3914) so existing checkout sessions on 3913 are preserved. See the simulation context beside `postman/simulations/payment.sim.yaml` for fixture assumptions. Mock results establish frontend behavior against those contracts; they do not establish deployed backend availability.
-
-Screenshots: [375×812 mobile](payment-evidence/payment-mobile-375x812.png), [desktop](payment-evidence/payment-desktop-1440.png), [expired](payment-evidence/payment-expired-375x812.png). These use a deterministic fixture image to check layout; the production page uses the provider's QR URL.
 
 ## Executed checks
 

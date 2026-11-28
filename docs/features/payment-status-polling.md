@@ -60,12 +60,6 @@ seconds without hidden-tab polls, visibility resumption, partial/mixed/empty
 groups, 503 recovery and late responses. Only the browser visibility boundary is
 controlled for hidden-tab tests; elapsed time and HTTP calls run normally.
 
-See the [confirmed and canceled mobile screenshots](payment-evidence/README.md)
-and [simulation context](../../postman/simulations/payment.context.yaml) for
-request-log counts, the initial timing-assertion correction and historical #152
-results. Initial browser startup needed an unchanged retry after the existing
-Next.js 16.4.0 dependency advisory.
-
 Build verification ran after the browser harness removed its temporary
 `app/auth-smoke` route. An earlier overlapping build correctly rejected that
 test route's auth stub in production. The final sequential build passed after

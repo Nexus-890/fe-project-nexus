@@ -78,7 +78,6 @@ assumptions:
       tests/payment.spec.ts; playwright.payment.config.ts;
       postman/mocks/payment-api/default.js; tests/payment-fixture.mjs;
       test-results/payment-simulation.ndjson (local ignored evidence);
-      docs/features/payment-evidence/
     updated_at: "2026-11-04"
   - id: order-group-endpoint-delivery
     status: unknown
@@ -135,7 +134,6 @@ assumptions:
       full run (468 HTTP requests, 27 group reads, one group 503, 12 PATCH 200s)
       and targeted run (55 HTTP requests, five group reads, two PATCH 200s).
       The latter returned one all-PAID snapshot while group status was PENDING.
-      Saved and visually inspected confirmed/canceled mobile screenshots.
       Next's pre-existing security advisory blocked initial startup; unchanged
       retries reached the executed scenarios. No live backend was exercised.
     source: >-
@@ -143,8 +141,6 @@ assumptions:
       postman/mocks/payment-api/default.js; features/usePaymentStatus.ts;
       test-results/payment-full-simulation.ndjson (ignored local full-run log);
       test-results/payment-simulation.ndjson (ignored local targeted-run log);
-      docs/features/payment-evidence/payment-confirmed.png;
-      docs/features/payment-evidence/payment-canceled.png
     updated_at: "2026-11-04"
   - id: real-bank-provider-and-deployment
     status: unknown

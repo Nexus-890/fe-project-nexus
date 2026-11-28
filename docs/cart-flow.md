@@ -69,19 +69,6 @@ A full reload clears the in-memory mock state, then checks Keycloak SSO to
 restore authentication before reading the account cart again. Authentication
 tokens remain in memory; see [session restore](features/session-restore.md).
 
-To reset this buyer's active cart and regenerate the snapshot, run from the
-repository root with the migrated `nexus-postgres` container running:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File be-project-nexus/infra/local-dev/seed-buyer-cart.ps1
-```
-
-The script resolves the account by email, selects ten active VND SKUs, preserves
-their cart-item IDs on reruns, and verifies ten lines/ten units. It changes only
-this buyer's active cart. Restart Next or reload/sign in to reset a running mock.
-The in-memory mock is a UI fixture; HTTP regression tests use the compact
-backend response below instead.
-
 ## Verification
 
 ```powershell

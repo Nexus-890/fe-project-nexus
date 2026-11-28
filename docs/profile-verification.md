@@ -93,7 +93,6 @@ failures. No application password-login API call occurred. These results
 establish behavior against local stand-ins; the historical live backend result
 below predates the Keycloak migration and is not current integration evidence.
 
-
 ## Historical response-contract verification — 2026-11-03
 
 The review finding was reproduced: the old API client passed the entire
@@ -167,11 +166,3 @@ The real browser flow at `http://localhost:3000` passed:
 The local `.env.local` uses an empty public API URL,
 `API_PROXY_TARGET=http://localhost:8080`, and `NEXT_PUBLIC_AUTH_STUB=false`.
 No demo password or access token was added to frontend env or source.
-
-Mobile (375×812 viewport, full page):
-
-![Profile on mobile](screenshots/profile-mobile-375x812.png)
-
-Desktop (1440px viewport, full page):
-
-![Profile on desktop](screenshots/profile-desktop-1440.png)

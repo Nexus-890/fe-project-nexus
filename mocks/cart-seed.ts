@@ -1,4 +1,4 @@
-// Generated from local PostgreSQL by be-project-nexus/infra/local-dev/seed-buyer-cart.ps1.
+// Offline cart fixture used by the explicit mock mode and its coded tests.
 // Sprint 1 fixture: explicit offline cart fixture; real endpoints remain the default.
 import type { Cart } from "../types/cartResponseType";
 

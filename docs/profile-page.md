@@ -128,16 +128,10 @@ transaction statistics, or penalties.
 | Edit phone | Deferred by the agreed FE-only scope; phone is read-only and excluded from PUT. |
 | No session | Browser tests verify sign-in redirect and save-time 401 handling. |
 | Loading, failure, and cancellation | Skeleton, load retry, preserved edits after save failure, and Cancel are covered. |
-| 375×812 layout | Browser assertions check document width and visible text clipping; mobile screenshot attached below. |
+| 375×812 layout | Browser assertions check document width and visible text clipping; mobile layout is checked by the browser suite. |
 
 The [profile verification report](profile-verification.md) records checks for the
 current merge and historical results. `npm run test:profile` runs the real Next.js
 frontend against local Postman stand-ins for Keycloak and the profile gateway.
 The historical password-login backend check predates the Keycloak migration and
 does not establish current live integration.
-
-The screenshots use simulation data to demonstrate the layout:
-
-![Profile at a 375×812 viewport, full page](screenshots/profile-mobile-375x812.png)
-
-![Profile at a 1440px desktop viewport, full page](screenshots/profile-desktop-1440.png)

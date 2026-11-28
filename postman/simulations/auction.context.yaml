@@ -63,8 +63,7 @@ assumptions:
       fourteen passed in 1.1 minutes after an unchanged retry when the Next security
       reminder stopped the first startup. The run covered successful, deliberate
       404/429/503 and terminal responses, 30-event SSE burst coalescing, one safe same-key
-      replay write, and no unmodeled 501 calls. Inspected and preserved desktop, mobile,
-      leading and winner PNGs in docs/features/auction-evidence/; mobile controls remain
+      replay write, and no unmodeled 501 calls. Mobile controls remain
       within 375px and the leading button hover keeps readable contrast. Initial attempts
       before the final unchanged retry stopped on the cross-drive dependency junction or
       security reminder; copying installed dependencies into this worktree resolved the
@@ -76,7 +75,6 @@ assumptions:
       tests/auction.spec.ts; playwright.auction.config.ts; tests/auction-fixture.mjs;
       postman/mocks/auction-api/default.js; test-results/auction-simulation.ndjson
       (ignored local evidence); test-results/auction/ (ignored local traces);
-      docs/features/auction-evidence/{desktop,leading,mobile,won}.png
     updated_at: '2026-11-14'
   - id: buyer-list-and-offer-provider-contract
     status: unknown
@@ -123,7 +121,7 @@ assumptions:
       tests/auction-list.spec.ts; tests/auction-list-service.test.ts;
       postman/mocks/auction-api/default.js; playwright.auction-list.config.ts;
       test-results/auction-list-simulation.ndjson (ignored local evidence);
-      docs/features/auction-list-evidence/; docs/features/auction-list-verification.md
+      docs/features/auction-list-verification.md
     updated_at: '2026-11-13'
   - id: reviewer-stream-and-terminal-behavior
     status: supported
@@ -153,7 +151,6 @@ assumptions:
       features/useAuctionState.ts; features/auctionStateReconciliation.ts;
       tests/auction-state-reconciliation.test.ts; tests/auction.spec.ts;
       docs/features/auction-verification.md;
-      docs/features/auction-evidence/two-context-push-timing.json;
       test-results/auction-simulation.ndjson (ignored local HTTP evidence)
     updated_at: '2026-11-14'
   - id: winner-shipping-contract-and-replay
@@ -219,8 +216,6 @@ assumptions:
       predates that upstream-only merge.
     source: >-
       features/useAuctionState.ts; service/auctionService.ts; tests/auction.spec.ts;
-      docs/features/auction-evidence/heartbeat-contract-timing.json;
-      docs/features/auction-evidence/two-context-push-timing.json;
       ../be-project-nexus/auction-service/src/main/java/com/group5/auctionservice/bidding/MyBidQuery.java;
       ../be-project-nexus/docs/testing/auction-mine.md
     updated_at: '2026-11-14'
@@ -287,7 +282,7 @@ assumptions:
     source: >-
       tests/auction-list.spec.ts; tests/auction-list-service.test.ts;
       features/AuctionSecondChanceOffers.tsx; features/AuctionWinnerCheckout.tsx;
-      docs/features/auction-list-verification.md; docs/features/auction-list-evidence/;
+      docs/features/auction-list-verification.md;
       node_modules/.cache/auction-review-evidence/ (ignored local HTTP evidence)
     updated_at: '2026-11-15'
   - id: auction-list-develop-sync-20261116

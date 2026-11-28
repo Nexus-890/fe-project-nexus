@@ -28,23 +28,19 @@ NEXT_PUBLIC_API_BASE_URL=
 API_PROXY_TARGET=http://localhost:8080
 ```
 
-The browser calls relative `/api/v1/*` paths on Next, and Next forwards them to
-the real gateway at port 8080. Server catalog reads use the same gateway target.
-Leaving both public-origin settings blank selects this mode; an explicit public
-origin takes precedence and makes browser calls directly to that origin. The
-Cart service base URL intentionally remains blank; see [Cart configuration](docs/features/cart.md#api-configuration).
+The browser and server catalog reads use the gateway target. Blank public-origin
+settings select the same-origin Next proxy; an explicit public origin makes
+browser calls directly to that origin. The Cart service base URL remains blank;
+see [Cart configuration](docs/features/cart.md#api-configuration).
 
-Start the local Buyer Shop Backend from this frontend directory:
+Start infrastructure and backend services using the
+[repository startup guide](../README.md#running-it): Config Server, Discovery,
+the required business services, then gateway port 8080. Docker infrastructure
+alone does not start host-run Spring services. Follow the
+[Keycloak setup guide](../be-project-nexus/infra/local-dev/keycloak/README.md) for
+account passwords and confidential clients in the Admin Console.
 
-```powershell
-pwsh -File ../be-project-nexus/infra/local-dev/start-buyer-shop.ps1
-```
-
-The helper starts configuration/discovery, gateway (`8080`), catalog (`8082`)
-and auction (`8084`), checks their availability and prepares the public demo
-dataset. Docker infrastructure alone does not start these host-run Spring
-services. The [repository startup guide](../README.md#running-it) documents the
-manual service startup sequence. Then run:
+Once the APIs are ready:
 
 ```powershell
 npm run dev
@@ -59,12 +55,12 @@ separates connected flows from incompatible/undelivered Backend contracts or abs
 
 ### Local data and connection checks
 
-Buyer Shop demo data is persisted in the service databases. After applying the
-service migrations and provisioning the standard demo accounts, initialize it
-with `be-project-nexus/infra/local-dev/seed-buyer-shop.ps1`; the
-[data/media report](../be-project-nexus/docs/buyer-shop-backend.md) documents the
-dataset and repeatable seed/image commands. Restarting the web frontend does
-not require recreating products or uploading images again.
+Shop data is persisted in each service's database. Apply migrations and provision
+accounts, then create products, stock, carts and orders through the owning APIs.
+The [backend guide](../be-project-nexus/docs/buyer-shop-backend.md) describes image
+configuration; [local setup](../be-project-nexus/docs/buyer-shop-data-setup.md)
+describes services and persistence. Restarting the frontend does not require
+recreating products or uploading images again.
 
 Before checking the page, verify the same gateway endpoints it uses:
 
