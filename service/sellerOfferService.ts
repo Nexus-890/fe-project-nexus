@@ -19,16 +19,18 @@ const parseCandidate = (value: unknown): SellerOfferCandidate => {
 const parseOffer = (value: unknown): SellerOffer => {
   const candidate = parseCandidate(value);
   if (!isRecord(value) || !validId(value.id) || typeof value.status !== "string" || !["OFFERED", "ACCEPTED", "DECLINED", "EXPIRED"].includes(value.status) ||
-    !validDate(value.offeredAt) || !validDate(value.expiresAt) || Date.parse(value.expiresAt) <= Date.parse(value.offeredAt) ||
+    typeof value.stockReady !== "boolean" || !validDate(value.offeredAt) || !validDate(value.expiresAt) || Date.parse(value.expiresAt) <= Date.parse(value.offeredAt) ||
     !(value.respondedAt === null || validDate(value.respondedAt)) || !(value.orderId === null || validId(value.orderId)) ||
     !(value.paymentDueAt === null || validDate(value.paymentDueAt))) throw invalid();
   const responded = value.respondedAt;
   if ((responded !== null && (Date.parse(responded) < Date.parse(value.offeredAt) || Date.parse(responded) > Date.parse(value.expiresAt))) ||
     (["ACCEPTED", "DECLINED"].includes(String(value.status)) !== (responded !== null)) ||
     (value.status === "ACCEPTED" ? value.paymentDueAt === null || Date.parse(value.paymentDueAt) <= Date.parse(responded as string) : value.orderId !== null || value.paymentDueAt !== null)) throw invalid();
-  return { ...candidate, id: value.id, status: value.status as SellerOfferStatus, offeredAt: value.offeredAt, expiresAt: value.expiresAt,
+  return { ...candidate, id: value.id, status: value.status as SellerOfferStatus, stockReady: value.stockReady, offeredAt: value.offeredAt, expiresAt: value.expiresAt,
     respondedAt: responded, orderId: value.orderId, paymentDueAt: value.paymentDueAt };
 };
+
+export const isUninvitedOffer = (offer: SellerOffer) => offer.status === "EXPIRED" && !offer.stockReady;
 
 export const parseSellerOfferState = (value: unknown, auctionId: string): SellerOfferState => {
   if (!validId(auctionId) || !isRecord(value) || value.auctionId !== auctionId || typeof value.canOffer !== "boolean" ||
@@ -36,13 +38,14 @@ export const parseSellerOfferState = (value: unknown, auctionId: string): Seller
     !(value.candidate === null || isRecord(value.candidate)) || !Array.isArray(value.offers)) throw invalid();
   const offers = value.offers.map(parseOffer);
   const candidate = value.candidate === null ? null : parseCandidate(value.candidate);
+  const invited = offers.filter((offer) => !isUninvitedOffer(offer)).map((offer) => offer.bidderId.toLowerCase());
   const orderIds = offers.flatMap((offer) => offer.orderId === null ? [] : [offer.orderId.toLowerCase()]);
-  if (new Set(offers.map((offer) => offer.id.toLowerCase())).size !== offers.length || new Set(offers.map((offer) => offer.bidderId.toLowerCase())).size !== offers.length ||
+  if (new Set(offers.map((offer) => offer.id.toLowerCase())).size !== offers.length || new Set(invited).size !== invited.length ||
     new Set(orderIds).size !== orderIds.length ||
     offers.filter((offer) => offer.status === "OFFERED").length > 1 ||
     value.canOffer !== (candidate !== null) || (value.canOffer && offers.some((offer) => offer.status === "OFFERED")) ||
     (value.eligibilityUnavailable && (value.canOffer || candidate !== null)) ||
-    (candidate && offers.some((offer) => offer.bidderId.toLowerCase() === candidate.bidderId.toLowerCase()))) throw invalid();
+    (candidate && invited.includes(candidate.bidderId.toLowerCase()))) throw invalid();
   // ACCEPTED describes history. The server can offer again after that order times out;
   // current auction/order eligibility belongs to canOffer, not to a previous response.
   return { auctionId, canOffer: value.canOffer, eligibilityUnavailable: value.eligibilityUnavailable, candidate,

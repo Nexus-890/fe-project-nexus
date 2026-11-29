@@ -74,7 +74,7 @@ test("auction list and own bid cancellation stop before transport", async () => 
 
 const offerId = "b1000000-0000-4000-8000-000000000001";
 const offer = { id: offerId, auctionId, title: "Collector watch", imageUrl: null, currency: "VND", amount: 4800000,
-  status: "OFFERED", offeredAt: "2026-11-13T11:00:00Z", expiresAt: "2026-11-14T11:00:00Z", orderId: null, paymentDueAt: null };
+  status: "OFFERED", stockReady: true, offeredAt: "2026-11-13T11:00:00Z", expiresAt: "2026-11-14T11:00:00Z", orderId: null, paymentDueAt: null };
 
 test("offer reads preserve the recipient price, server status and authenticated pagination", async () => {
   const context = { baseUrl: "https://auction.test", getAccessToken: () => "recipient-token", fetch: (async (input, init) => {
@@ -142,10 +142,11 @@ test("F2 offers use only the canonical authenticated me and offer action routes 
 });
 
 test("offer parser rejects incomplete accepted orders and invalid price/window data", () => {
-  for (const changed of [{ amount: "4800000" }, { amount: 0 }, { amount: -1 }, { expiresAt: offer.offeredAt }, { offeredAt: "invalid" }, { status: "UNKNOWN" }, { status: ["OFFERED"] }, { status: "ACCEPTED" }, { status: "ACCEPTED", orderId: otherId }, { status: "ACCEPTED", orderId: "wrong", paymentDueAt: "2026-11-15T11:00:00Z" }]) {
+  for (const changed of [{ amount: "4800000" }, { amount: 0 }, { amount: -1 }, { expiresAt: offer.offeredAt }, { offeredAt: "invalid" }, { status: "UNKNOWN" }, { status: ["OFFERED"] }, { stockReady: undefined }, { stockReady: "true" }, { status: "ACCEPTED" }, { status: "ACCEPTED", orderId: otherId }, { status: "ACCEPTED", orderId: "wrong", paymentDueAt: "2026-11-15T11:00:00Z" }]) {
     assert.throws(() => parseAuctionOffer({ ...offer, ...changed }));
   }
   assert.equal(parseAuctionOffer({ ...offer, status: "EXPIRED" }).status, "EXPIRED");
+  assert.equal(parseAuctionOffer({ ...offer, stockReady: false }).stockReady, false);
   const pending = parseAuctionOffer({ ...offer, status: "ACCEPTED", paymentDueAt: "2026-11-15T11:00:00Z" });
   assert.equal(pending.orderId, null, "accepted intent waits for the asynchronously created order");
   assert.equal(pending.paymentDueAt, "2026-11-15T11:00:00Z");

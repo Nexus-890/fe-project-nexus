@@ -585,8 +585,17 @@ test("settled winner address draft survives a transient private-read failure", a
 
 test("a private payment timeout closes checkout while the public projection is still WON", async ({ page, request }) => {
   await signIn(page);
-  await control(request, { status: "WON", mine: { won: true, auctionStatus: "PAYMENT_TIMEOUT" } });
+  await control(request, { status: "WON", paymentDueAt: new Date(Date.now() - 1000).toISOString(), mine: { won: true, auctionStatus: "PAYMENT_TIMEOUT" } });
   await expect(page.getByRole("heading", { name: "Payment deadline passed", exact: true })).toBeVisible({ timeout: 3500 });
+  await expect(page.getByRole("button", { name: "Confirm address and pay", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Continue to payment", exact: true })).toHaveCount(0);
+  expect((await evidence(request)).shippingRequests).toHaveLength(0);
+});
+
+test("an order cancelled before its deadline is not shown as a missed payment", async ({ page, request }) => {
+  await signIn(page);
+  await control(request, { status: "WON", paymentDueAt: new Date(Date.now() + 3_600_000).toISOString(), mine: { won: true, auctionStatus: "PAYMENT_TIMEOUT" } });
+  await expect(page.getByRole("heading", { name: "Order cancelled", exact: true })).toBeVisible({ timeout: 3500 });
   await expect(page.getByRole("button", { name: "Confirm address and pay", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Continue to payment", exact: true })).toHaveCount(0);
   expect((await evidence(request)).shippingRequests).toHaveLength(0);

@@ -228,6 +228,29 @@ for (const withHistory of [false, true]) {
   });
 }
 
+test("seller can offer the same bidder again after stock could not be reserved", async ({ page, request }) => {
+  await signIn(page, request, "SELLER", "/backoffice/auctions");
+  await page.getByRole("button", { name: "Payment timeout", exact: true }).click();
+  await page.getByRole("button", { name: "Offer to next bidder", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Second-chance offer" });
+  const send = dialog.getByRole("button", { name: "Confirm and send offer", exact: true });
+  await dialog.getByRole("checkbox").check();
+  await send.click();
+  await expect(dialog.getByText("Awaiting response", { exact: true })).toBeVisible();
+  expect((await request.post(`${api}/test/offer-response`, { data: { action: "stock-rejected" } })).ok()).toBe(true);
+  await dialog.getByRole("button", { name: "Refresh offers", exact: true }).click();
+  await expect(dialog.getByText(/that bidder was not invited/)).toBeVisible();
+  await expect(dialog.getByText("Not sent: stock unavailable", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Next eligible bidder", exact: true })).toContainText("B***B");
+  await dialog.getByRole("checkbox").check();
+  await send.click();
+  await expect(dialog.getByText("Awaiting response", { exact: true })).toBeVisible();
+  const state = await (await request.get(`${api}/test/offers/evidence`)).json();
+  expect(state.data.offers.map((offer: { bidderId: string; status: string }) => offer.status)).toEqual(["OFFERED", "EXPIRED"]);
+  expect(state.data.offers[0].bidderId).toBe(state.data.offers[1].bidderId);
+  expect(state.data.emails).toHaveLength(1);
+});
+
 test("shop profile and masked default bank release automatic payouts after verification", async ({ page, browser, request }) => {
   await signIn(page, request, "SELLER", "/backoffice/bank-accounts");
   await page.getByLabel("Company name", { exact: true }).fill("Chung Audio Shop");

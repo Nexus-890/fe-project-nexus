@@ -13,7 +13,7 @@ export const parseAuctionOffer = (value: unknown): AuctionOffer => {
     (value.imageUrl !== null && typeof value.imageUrl !== "string") ||
     typeof value.currency !== "string" || !/^[A-Z]{3}$/.test(value.currency) ||
     typeof value.status !== "string" || !["OFFERED", "ACCEPTED", "DECLINED", "EXPIRED"].includes(value.status) ||
-    !isInstant(value.offeredAt) || !isInstant(value.expiresAt) ||
+    typeof value.stockReady !== "boolean" || !isInstant(value.offeredAt) || !isInstant(value.expiresAt) ||
     Date.parse(value.expiresAt) <= Date.parse(value.offeredAt) ||
     (value.orderId !== null && !isUuid(value.orderId)) ||
     (value.paymentDueAt !== null && !isInstant(value.paymentDueAt)))
@@ -23,7 +23,7 @@ export const parseAuctionOffer = (value: unknown): AuctionOffer => {
     throw createInvalidResponseError("Invalid accepted offer or amount");
   return {
     id: value.id, auctionId: value.auctionId, title: value.title, imageUrl: value.imageUrl,
-    currency: value.currency, amount, status: value.status as AuctionOffer["status"],
+    currency: value.currency, amount, status: value.status as AuctionOffer["status"], stockReady: value.stockReady,
     offeredAt: value.offeredAt, expiresAt: value.expiresAt,
     orderId: value.orderId, paymentDueAt: value.paymentDueAt,
   };

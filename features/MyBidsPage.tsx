@@ -37,12 +37,12 @@ function MyBidRow({ bid, now }: { bid: MyAuctionBid; now: number }) {
   const leading = bid.leading;
   const status = checking ? "Result pending" : bid.auctionStatus === "ENDED" ? "Result pending"
     : bid.auctionStatus === "CANCELLED" ? "Cancelled"
-      : bid.auctionStatus === "PAYMENT_TIMEOUT" && bid.won ? "Payment deadline passed"
+      : bid.auctionStatus === "PAYMENT_TIMEOUT" && bid.won ? bid.paymentDueAt && now && now < Date.parse(bid.paymentDueAt) ? "Order cancelled" : "Payment deadline passed"
         : bid.won ? "Won"
           : active ? leading ? "Leading" : "Outbid"
             : ["CREATED", "SCHEDULED"].includes(bid.auctionStatus) ? "Scheduled" : "Lost";
   const statusClass = status === "Leading" || status === "Won" ? "bg-success"
-    : status === "Outbid" ? "bg-warning" : status === "Payment deadline passed" ? "bg-danger" : "bg-muted-foreground";
+    : status === "Outbid" ? "bg-warning" : status === "Payment deadline passed" || status === "Order cancelled" ? "bg-danger" : "bg-muted-foreground";
   const amount = auction ? formatAuctionMoney(bid.amount, auction.currency) : bid.amount;
   const canBid = active && !checking && !closed;
 
@@ -122,7 +122,7 @@ function MyBidsContents({ query }: { query: Record<string, string | string[] | u
           : auth.status !== "authenticated" ? <div className="py-16 text-center"><Gavel size={36} aria-hidden="true" className="mx-auto mb-4 text-muted-foreground" /><h2 className="text-heading-20">Sign in to view your bids</h2><p className="mt-2 text-sm text-muted-foreground">Track auctions you’re leading, bids you’ve lost and your final results.</p><Link href={signInHref} className={`${buttonClass} mt-6 border-primary bg-primary text-primary-foreground hover:bg-primary/90`}>Sign in</Link></div>
             : <>
               <div className="mt-7 grid grid-cols-2 overflow-hidden rounded-sm border border-border lg:grid-cols-4">{stats.map(({ label, value, note }, index) => <div key={label} className={`min-w-0 p-5 sm:p-6 ${index % 2 ? "border-l border-border" : ""} ${index >= 2 ? "border-t border-border lg:border-t-0" : ""} ${index === 2 ? "lg:border-l" : ""}`}><p className="text-xs text-muted-foreground">{label}</p><div className="mt-3 flex flex-wrap items-baseline gap-2"><span className="text-2xl font-semibold tabular-nums">{mine.data ? value : "—"}</span>{note && mine.data ? <span className="text-xs text-muted-foreground">{note}</span> : null}</div></div>)}</div>
-              <AuctionSecondChanceOffers />
+              <AuctionSecondChanceOffers unpaidAuctionIds={bids.filter((bid) => bid.auctionStatus === "PAYMENT_TIMEOUT" || (!bid.won && ["WON", "SETTLED"].includes(bid.auctionStatus))).map((bid) => bid.auctionId)} onResponded={mine.refetch} />
               <nav aria-label="My bid status" className="mt-8 flex flex-wrap gap-x-6 border-b border-border">{tabs.map((value) => <Link key={value} href={hrefFor(value)} aria-current={tab === value ? "page" : undefined} className={`inline-flex min-h-11 items-center gap-2 border-b-2 py-3 text-sm ${tab === value ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{value}{mine.data ? <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[11px] leading-4 text-foreground">{bids.filter((bid) => matchesTab(bid, value)).length}</span> : null}</Link>)}</nav>
               {mine.isError ? <div role="alert" className="mt-6 rounded-sm border border-danger/30 bg-danger/5 p-5"><h2 className="text-sm font-semibold">Unable to load your bids</h2><p className="mt-2 text-sm text-muted-foreground">{mine.data ? "Showing your last available bids. Results may have changed." : mine.error.status === 401 ? "Your session has expired. Sign in again to view your bids." : mine.error.status === 403 ? "Your account does not have permission to view these bids." : "Check your connection and try again."}</p>{mine.error.status === 401 ? <Link href={signInHref} className={`${buttonClass} mt-4`}>Sign in</Link> : <button type="button" className={`${buttonClass} mt-4`} onClick={() => void mine.refetch()}><RefreshCw size={15} aria-hidden="true" />Retry bids</button>}</div> : null}
               {mine.isPending ? <p role="status" className="py-16 text-center text-sm text-muted-foreground">Loading your bids…</p> : mine.data ? <>

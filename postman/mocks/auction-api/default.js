@@ -62,7 +62,7 @@ function createSellerOffer() {
   if (offers.length) return;
   // Only explicit test seller action creates a row. A timeout by itself creates no offer.
   offers = [{ id: offerId, auctionId, title, imageUrl, currency: "VND", amount: 4800000,
-    status: "OFFERED", offeredAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(),
+    status: "OFFERED", stockReady: true, offeredAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(),
     orderId: null, paymentDueAt: null }];
 }
 function privateOrder() {
@@ -182,6 +182,7 @@ http.createServer(async (req, res) => {
       offers[0].expiresAt = new Date(Date.now() + changes.offerRemainingMs).toISOString();
       offers[0].offeredAt = new Date(Date.parse(offers[0].expiresAt) - 86400000).toISOString();
     }
+    if (typeof changes.offerStockReady === "boolean" && offers[0]) offers[0].stockReady = changes.offerStockReady;
     if (changes.offerStatus && offers[0]) offers[0].status = changes.offerStatus;
     if (Object.hasOwn(changes, "offerPaymentDueAt") && offers[0]) offers[0].paymentDueAt = changes.offerPaymentDueAt;
     if (changes.secondAcceptedOffer && offers[0]?.status === "ACCEPTED" && offers.length === 1) offers.push({ ...offers[0], id: "00000093-1111-4111-8111-111111111111", auctionId: listId(1), title: "Rolex Datejust 36mm, Jubilee Bracelet", orderId: "00000082-1111-4111-8111-111111111111" });

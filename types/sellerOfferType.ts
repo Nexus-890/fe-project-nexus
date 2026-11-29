@@ -8,6 +8,7 @@ export type SellerOfferCandidate = {
 export type SellerOffer = SellerOfferCandidate & {
   id: string;
   status: SellerOfferStatus;
+  stockReady: boolean;
   offeredAt: string;
   expiresAt: string;
   respondedAt: string | null;

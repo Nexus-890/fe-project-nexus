@@ -11,7 +11,7 @@ import { queryKeys } from "../configs/queryKeys";
 import { useApiQuery } from "../hooks/useApi";
 import { useAuth } from "../hooks/useAuth";
 import { getProduct } from "../service/catalogService";
-import { compareAuctionMoney, formatAuctionMoney, getAuctionMinimum } from "./auctionRoomUtils";
+import { compareAuctionMoney, formatAuctionCancelReason, formatAuctionMoney, getAuctionMinimum } from "./auctionRoomUtils";
 import { useAuctionBid } from "./useAuctionBid";
 import { useAuctionState } from "./useAuctionState";
 import AuctionWinnerCheckout from "./AuctionWinnerCheckout";
@@ -116,9 +116,10 @@ function AuctionEndState({ auction, winner, status, won, paymentClosed, checking
   const lost = authenticated && !checking && !won && ["WON", "SETTLED", "PAYMENT_TIMEOUT"].includes(status);
   const orderId = winner?.orderId;
   const paymentDueAt = winner?.paymentDueAt ?? null;
+  const orderCancelled = timeout && won && paymentDueAt !== null && serverNow < Date.parse(paymentDueAt);
   return <div className="border-t border-border pt-5">
-    <div role="status"><h2 className={`text-xl font-semibold ${won && !timeout ? "text-info" : ""}`}>{scheduled ? "This auction hasn’t started yet" : cancelled ? "Auction cancelled" : status === "FAILED" ? "Auction ended without a winner" : pending || checking ? "Confirming auction result" : timeout && won ? "Payment deadline passed" : won ? "You won this auction" : lost ? "You didn’t win this auction" : "Auction ended"}</h2>
-    <p className="mt-2 text-sm leading-6 text-muted-foreground">{scheduled ? "Come back when bidding opens." : cancelled ? auction.cancelledReason || "This auction was cancelled. No more bids can be placed." : status === "FAILED" ? "No winning bid was confirmed. Bidding is closed." : pending || checking ? "Bidding has closed. We’re waiting for the final result; being the last leading bidder does not confirm a win." : timeout ? "The payment window has closed." : won ? orderId ? "Your winning bid is confirmed. Confirm your address to continue to payment." : "Your winning bid is confirmed. Waiting for your order reference before address confirmation and payment can open." : lost ? "Another bidder won this auction. Thank you for taking part." : "Bidding is closed for this item. Sign in to check your result."}</p></div>
+    <div role="status"><h2 className={`text-xl font-semibold ${won && !timeout ? "text-info" : ""}`}>{scheduled ? "This auction hasn’t started yet" : cancelled ? "Auction cancelled" : status === "FAILED" ? "Auction ended without a winner" : pending || checking ? "Confirming auction result" : orderCancelled ? "Order cancelled" : timeout && won ? "Payment deadline passed" : won ? "You won this auction" : lost ? "You didn’t win this auction" : "Auction ended"}</h2>
+    <p className="mt-2 text-sm leading-6 text-muted-foreground">{scheduled ? "Come back when bidding opens." : cancelled ? formatAuctionCancelReason(auction.cancelledReason) || "This auction was cancelled. No more bids can be placed." : status === "FAILED" ? "No winning bid was confirmed. Bidding is closed." : pending || checking ? "Bidding has closed. We’re waiting for the final result; being the last leading bidder does not confirm a win." : orderCancelled ? "The order for this auction was cancelled before payment." : timeout ? "The payment window has closed." : won ? orderId ? "Your winning bid is confirmed. Confirm your address to continue to payment." : "Your winning bid is confirmed. Waiting for your order reference before address confirmation and payment can open." : lost ? "Another bidder won this auction. Thank you for taking part." : "Bidding is closed for this item. Sign in to check your result."}</p></div>
     {won && paymentDueAt && !timeout ? <p className="mt-3 text-sm font-medium">Pay by {new Date(paymentDueAt).toLocaleString()}</p> : null}
     {won && !timeout && orderId ? <><button type="button" onClick={() => setCheckoutOpen(true)} className={`${buttonClass} mt-4 border-primary bg-primary text-primary-foreground hover:bg-primary/90`}>Confirm address and pay</button><Link className={`${buttonClass} mt-3 sm:ml-3`} href={`/order/${orderId}`}>View winning order</Link>{checkoutOpen ? <AuctionWinnerCheckout key={orderId} orderId={orderId} currency={auction.currency} paymentDueAt={paymentDueAt} serverNow={serverNow} /> : null}</> : null}
   </div>;

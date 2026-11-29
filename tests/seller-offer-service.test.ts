@@ -10,7 +10,7 @@ import { getSellerOffers, parseSellerOfferState, sendSellerOffer } from "../serv
 const auctionId = "a2250000-0000-4000-8000-000000000099";
 const bidderId = "b2250000-0000-4000-8000-000000000002";
 const candidate = { bidderId, displayName: "B***B", amount: 4800000 };
-const offer = { ...candidate, id: "c2250000-0000-4000-8000-000000000001", status: "OFFERED", offeredAt: "2026-11-14T03:00:00Z", expiresAt: "2026-11-15T03:00:00Z", respondedAt: null, orderId: null, paymentDueAt: null };
+const offer = { ...candidate, id: "c2250000-0000-4000-8000-000000000001", status: "OFFERED", stockReady: true, offeredAt: "2026-11-14T03:00:00Z", expiresAt: "2026-11-15T03:00:00Z", respondedAt: null, orderId: null, paymentDueAt: null };
 const initial = { auctionId, canOffer: true, eligibilityUnavailable: false, candidate, offers: [] };
 const opened = { auctionId, canOffer: false, eligibilityUnavailable: false, candidate: null, offers: [offer] };
 const envelope = (data: unknown) => ({ code: 0, message: "response success", data });
@@ -58,6 +58,7 @@ test("offer parsing rejects mismatched auctions, repeated bidders, wrong prices/
     { ...opened, offers: [{ ...offer, status: "OPEN" }] },
     { ...opened, offers: [{ ...offer, status: ["OFFERED"] }] },
     { ...opened, offers: [{ ...offer, respondedAt: offer.offeredAt }] },
+    { ...opened, offers: [{ ...offer, stockReady: undefined }] },
     { ...opened, eligibilityUnavailable: undefined }, { ...opened, eligibilityUnavailable: "true" },
     { ...initial, eligibilityUnavailable: true },
   ]) assert.throws(() => parseSellerOfferState(value, auctionId), invalid);
@@ -88,6 +89,15 @@ test("closed history allows only a different next bidder and accepted history pr
   }
   const result = parseSellerOfferState({ ...opened, offers: [{ ...offer, status: "ACCEPTED", respondedAt: "2026-11-14T04:00:00Z", orderId: auctionId, paymentDueAt: "2026-11-14T04:15:00Z" }] }, auctionId);
   assert.equal(result.offers[0].orderId, auctionId); assert.equal(result.offers[0].paymentDueAt, "2026-11-14T04:15:00Z");
+});
+
+test("a bidder whose offer stock was rejected was never invited and can be offered again", () => {
+  const rejected = { ...offer, status: "EXPIRED", stockReady: false };
+  const state = parseSellerOfferState({ ...initial, offers: [rejected] }, auctionId);
+  assert.equal(state.candidate?.bidderId, bidderId);
+  const again = { ...offer, id: auctionId, stockReady: false, offeredAt: "2026-11-14T03:05:00Z", expiresAt: "2026-11-15T03:05:00Z" };
+  assert.deepEqual(parseSellerOfferState({ ...opened, offers: [rejected, again] }, auctionId).offers.map((row) => row.status), ["OFFERED", "EXPIRED"]);
+  assert.throws(() => parseSellerOfferState({ ...initial, offers: [{ ...rejected, stockReady: true }] }, auctionId), invalid, "an invited bidder whose offer expired cannot be offered again");
 });
 
 test("ACCEPTED history permits a later candidate, OFFERED row and multiple accepted orders", () => {

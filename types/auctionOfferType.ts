@@ -7,6 +7,7 @@ export type AuctionOffer = {
   currency: string;
   amount: string;
   status: "OFFERED" | "ACCEPTED" | "DECLINED" | "EXPIRED";
+  stockReady: boolean;
   offeredAt: string;
   expiresAt: string;
   orderId: string | null;

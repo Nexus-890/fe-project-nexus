@@ -41,13 +41,14 @@ function createOfferFixture({ ok, problem, bodyOf, randomUUID, seller }) {
         } else { order.status = "PAID"; auctionStatus = "SETTLED"; }
       } else if (!open) { problem(res, 409, "No offered offer"); return true; }
       else if (action === "declined") { open.status = "DECLINED"; open.respondedAt = new Date(now + 1000).toISOString(); available++; }
+      else if (action === "stock-rejected") { open.status = "EXPIRED"; open.stockReady = false; next = candidates.findIndex((candidate) => candidate.bidderId === open.bidderId); available++; emails = emails.filter((email) => email.offerId !== open.id); }
       else if (action === "expired") { now = Date.parse(open.expiresAt); open.status = "EXPIRED"; available++; }
       else if (action === "accepted") {
         open.status = "ACCEPTED"; open.respondedAt = new Date(now + 1000).toISOString();
         open.orderId = randomUUID(); open.paymentDueAt = new Date(now + 900000).toISOString();
         orderRows.push({ orderId: open.orderId, userId: open.bidderId, totalAmount: open.amount, status: "PENDING", paymentDueAt: open.paymentDueAt });
         auctionStatus = "WON";
-      } else { problem(res, 400, "Use declined, expired, accepted, payment-timeout or payment-completed"); return true; }
+      } else { problem(res, 400, "Use declined, expired, stock-rejected, accepted, payment-timeout or payment-completed"); return true; }
       ok(res, evidence()); return true;
     }
     const match = /^\/v1\/auctions\/([^/]+)\/second-chance-offers$/.exec(path);
@@ -62,7 +63,7 @@ function createOfferFixture({ ok, problem, bodyOf, randomUUID, seller }) {
     if (state.eligibilityUnavailable) { problem(res, 503, "Bidder eligibility is temporarily unavailable"); return true; }
     if (!state.canOffer) { problem(res, 409, "The auction is not timed out, an offer is awaiting response, or no eligible bidder remains"); return true; }
     const candidate = candidates[next++];
-    const offer = { ...candidate, id: randomUUID(), status: "OFFERED", offeredAt: new Date(now).toISOString(), expiresAt: new Date(now + 86400000).toISOString(), respondedAt: null, orderId: null, paymentDueAt: null };
+    const offer = { ...candidate, id: randomUUID(), status: "OFFERED", stockReady: true, offeredAt: new Date(now).toISOString(), expiresAt: new Date(now + 86400000).toISOString(), respondedAt: null, orderId: null, paymentDueAt: null };
     offers.push(offer); available--;
     emails.push({ bidderId: offer.bidderId, offerId: offer.id, amount: offer.amount, simulationOnly: true });
     ok(res, snapshot(), 201); return true;

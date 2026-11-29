@@ -9,7 +9,7 @@ export interface paths {
         };
         /**
          * Preview next eligible bidder and read offer history
-         * @description Read only. Never sends an offer/email. Candidate exists only in PAYMENT_TIMEOUT without an OFFERED row. History can contain earlier ACCEPTED offers whose orders later timed out. If Rating eligibility is unavailable, return history with eligibilityUnavailable=true, canOffer=false and candidate=null; this is not an exhausted bidder list. Other responses set eligibilityUnavailable=false. Sending still fails with 503 during Rating outage.
+         * @description Read only. Never sends an offer/email. Candidate exists only in PAYMENT_TIMEOUT without an OFFERED row. An EXPIRED offer with stockReady=false was never sent to its bidder, so that bidder can be the candidate again. History can contain earlier ACCEPTED offers whose orders later timed out. If Rating eligibility is unavailable, return history with eligibilityUnavailable=true, canOffer=false and candidate=null; this is not an exhausted bidder list. Other responses set eligibilityUnavailable=false. Sending still fails with 503 during Rating outage.
          */
         get: operations["getSellerSecondChanceOffers"];
         put?: never;
@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Read the buyer’s current and past offers
-         * @description JWT-scoped array with sibling page metadata. Sort offeredAt descending then id descending. Includes pending order projections.
+         * @description JWT-scoped array with sibling page metadata. Sort offeredAt descending then id descending. Includes pending order projections. Offers that expired without reserved stock were never sent and are left out.
          */
         get: operations["getMySecondChanceOffers"];
         put?: never;
@@ -307,7 +307,7 @@ export interface paths {
         put?: never;
         /**
          * Publish an auction as its seller
-         * @description Changes an owned auction from CREATED to SCHEDULED using its existing time window.
+         * @description Changes an owned auction from CREATED to SCHEDULED using its existing time window. After endAt it returns 409 AUCTION_ILLEGAL_TRANSITION; the lifecycle tick then cancels the auction with cancelledBy SYSTEM and reason NOT_SCHEDULED.
          */
         post: operations["scheduleAuction"];
         delete?: never;
@@ -2250,7 +2250,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description AUCTION_ILLEGAL_TRANSITION — The owned auction is no longer CREATED. */
+            /** @description AUCTION_ILLEGAL_TRANSITION — The owned auction is no longer CREATED, or its end time has passed. */
             409: {
                 headers: {
                     [name: string]: unknown;

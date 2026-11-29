@@ -33,3 +33,10 @@ export const formatBidAge = (placedAt: string, now: number) => {
   const seconds = Math.max(0, Math.floor((now - Date.parse(placedAt)) / 1000));
   return seconds < 60 ? `${seconds}s ago` : seconds < 3600 ? `${Math.floor(seconds / 60)}m ago` : seconds < 86400 ? `${Math.floor(seconds / 3600)}h ago` : `${Math.floor(seconds / 86400)}d ago`;
 };
+
+const SYSTEM_CANCEL_REASONS: Record<string, string> = {
+  NOT_SCHEDULED: "It was not scheduled before its end time.",
+  STOCK_UNAVAILABLE: "Its stock was not available.",
+};
+
+export const formatAuctionCancelReason = (reason: string | null) => reason ? SYSTEM_CANCEL_REASONS[reason] ?? reason : "";
