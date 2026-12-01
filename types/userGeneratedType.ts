@@ -624,6 +624,15 @@ export interface components {
              * @description Valid yyyy-MM-dd date; must not be in the future in the service clock.
              */
             dateOfBirth: string;
+            deliveryAddress?: components["schemas"]["RegisterAddress"];
+        };
+        /** @description Optional. Stored in the same transaction as the profile as the first, default address of the address book; the recipient name and phone come from the profile. */
+        RegisterAddress: {
+            addressLine: string;
+            provinceCode: string;
+            provinceName: string;
+            wardCode: string;
+            wardName: string;
         };
         /** @description Only listed editable fields are consumed. Unknown properties are ignored; callers cannot change roles or status through this API. */
         UpdateProfile: {

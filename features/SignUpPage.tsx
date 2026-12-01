@@ -23,7 +23,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { ACCOUNT_EXTENSIONS_ENABLED } from "@/configs/account";
 import type { ApiError } from "@/types/commonResponseType";
 import type { SignUpRequest } from "@/types/authRequestType";
-import { signUpSchema, type SignUpFormValues } from "./signUpSchema";
+import { getDeliveryAddress, signUpSchema, type SignUpFormValues } from "./signUpSchema";
 
 const defaultValues: DefaultValues<SignUpFormValues> = {
   fullName: "",
@@ -61,7 +61,7 @@ function TextField({
   errors,
   autoComplete,
 }: {
-  name: Exclude<FormField, "gender" | "termsAccepted">;
+  name: Exclude<FormField, "gender" | "termsAccepted" | "deliveryAddress">;
   label: string;
   type?: string;
   placeholder?: string;
@@ -113,6 +113,7 @@ function serverErrorField(field: string): FormField | undefined {
     address: "address",
     password: "password",
   };
+  if (field.startsWith("deliveryAddress")) return "address";
   return names[field] ?? names[field.split(".").at(-1) ?? ""];
 }
 
@@ -178,6 +179,7 @@ function SignUpPage() {
       gender: values.gender,
       dateOfBirth: values.dateOfBirth,
       address: values.address.trim(),
+      ...(values.deliveryAddress ? { deliveryAddress: values.deliveryAddress } : {}),
       password: values.password,
     };
     const result = await registerAccount(payload);
@@ -304,7 +306,11 @@ function SignUpPage() {
                   invalid={Boolean(errors.address)}
                   describedBy={errors.address ? "address-error" : undefined}
                   controlClassName="h-12 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-sm outline-none aria-invalid:border-danger focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:bg-muted"
-                  onChange={(address) => setValue("address", address ?? "", { shouldValidate: Boolean(errors.address) })}
+                  maxStreetLength={255}
+                  onChange={(address, parts) => {
+                    setValue("deliveryAddress", getDeliveryAddress(parts));
+                    setValue("address", address ?? "", { shouldValidate: Boolean(errors.address) });
+                  }}
                 />
                 {errors.address?.message ? (
                   <p id="address-error" role="alert" className="mt-1 text-xs leading-4 text-danger">

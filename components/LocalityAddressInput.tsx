@@ -5,13 +5,23 @@ import { useApiQuery } from "@/hooks/useApi";
 import { queryKeys } from "@/configs/queryKeys";
 import { getPublicProvinces, getPublicWards } from "@/service/checkoutService";
 
+/** The chosen parts with their locality codes, as the address book stores them. */
+export type LocalityAddress = {
+  addressLine: string;
+  provinceCode: string;
+  provinceName: string;
+  wardCode: string;
+  wardName: string;
+};
+
 type LocalityAddressInputProps = {
   idPrefix: string;
   invalid?: boolean;
   describedBy?: string;
   disabled?: boolean;
   controlClassName: string;
-  onChange: (address: string | null) => void;
+  maxStreetLength?: number;
+  onChange: (address: string | null, parts: LocalityAddress | null) => void;
 };
 
 export const composeAddress = (street: string, ward?: string, province?: string): string | null => {
@@ -19,7 +29,7 @@ export const composeAddress = (street: string, ward?: string, province?: string)
   return line && ward && province ? `${line}, ${ward}, ${province}` : null;
 };
 
-export function LocalityAddressInput({ idPrefix, invalid, describedBy, disabled, controlClassName, onChange }: LocalityAddressInputProps) {
+export function LocalityAddressInput({ idPrefix, invalid, describedBy, disabled, controlClassName, maxStreetLength = 300, onChange }: LocalityAddressInputProps) {
   const [street, setStreet] = useState("");
   const [provinceCode, setProvinceCode] = useState("");
   const [wardCode, setWardCode] = useState("");
@@ -29,14 +39,19 @@ export function LocalityAddressInput({ idPrefix, invalid, describedBy, disabled,
     { enabled: Boolean(provinceCode), staleTime: Infinity });
 
   const nameOf = (list: { code: string; name: string }[] | undefined, code: string) => list?.find((item) => item.code === code)?.name;
-  const emit = (nextStreet: string, nextProvince: string, nextWard: string) =>
-    onChange(composeAddress(nextStreet, nameOf(wards.data, nextWard), nameOf(provinces.data, nextProvince)));
+  const emit = (nextStreet: string, nextProvince: string, nextWard: string) => {
+    const wardName = nameOf(wards.data, nextWard);
+    const provinceName = nameOf(provinces.data, nextProvince);
+    const address = composeAddress(nextStreet, wardName, provinceName);
+    onChange(address, address && wardName && provinceName
+      ? { addressLine: nextStreet.trim(), provinceCode: nextProvince, provinceName, wardCode: nextWard, wardName } : null);
+  };
 
   return (
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
       <select id={`${idPrefix}-province`} aria-label="Province or city" value={provinceCode} disabled={disabled || provinces.isPending || provinces.isError}
         aria-invalid={invalid || undefined} aria-describedby={describedBy} className={controlClassName}
-        onChange={(event) => { setProvinceCode(event.target.value); setWardCode(""); onChange(null); }}>
+        onChange={(event) => { setProvinceCode(event.target.value); setWardCode(""); onChange(null, null); }}>
         <option value="">{provinces.isPending ? "Loading provinces..." : provinces.isError ? "Provinces unavailable" : "Province / City"}</option>
         {provinces.data?.map((province) => <option key={province.code} value={province.code}>{province.name}</option>)}
       </select>
@@ -46,7 +61,7 @@ export function LocalityAddressInput({ idPrefix, invalid, describedBy, disabled,
         <option value="">{provinceCode && wards.isPending ? "Loading wards..." : wards.isError ? "Wards unavailable" : "Ward / Commune"}</option>
         {wards.data?.map((ward) => <option key={ward.code} value={ward.code}>{ward.name}</option>)}
       </select>
-      <input id={`${idPrefix}-street`} aria-label="House number and street" value={street} maxLength={300} disabled={disabled}
+      <input id={`${idPrefix}-street`} aria-label="House number and street" value={street} maxLength={maxStreetLength} disabled={disabled}
         autoComplete="address-line1" placeholder="House number and street" aria-invalid={invalid || undefined} aria-describedby={describedBy}
         className={`${controlClassName} sm:col-span-2`}
         onChange={(event) => { setStreet(event.target.value); emit(event.target.value, provinceCode, wardCode); }} />

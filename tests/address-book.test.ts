@@ -6,6 +6,7 @@ import { deleteAddress, getAddresses, parseAddressBook, saveAddress, setDefaultA
 import { getCheckoutPreview } from "../service/checkoutService";
 import { getCheckoutDestination } from "../features/checkoutSchema";
 import { addressBookSchema, getAddressBookFieldErrors, getAddressBookInput, validateAddressBookAddress } from "../features/addressBookSchema";
+import { getDeliveryAddress } from "../features/signUpSchema";
 import type { AddressBookInput } from "../types/addressBookType";
 import type { components } from "../types/account210GeneratedType";
 
@@ -17,6 +18,15 @@ const wireInput: components["schemas"]["AddressRequest"] = {
   recipientName: input.recipientName, phone: input.phoneNumber, addressLine: input.addressLine,
   provinceCode: input.provinceCode, provinceName: input.provinceName, wardCode: input.wardCode, wardName: input.wardName, isDefault: true,
 };
+
+test("sign-up sends a delivery address only when the address book would accept it", () => {
+  const parts = { addressLine: " 12 Nguyen Hue ", provinceCode: "202", provinceName: "Ho Chi Minh City", wardCode: "20308", wardName: "Ward 4" };
+  assert.deepEqual(getDeliveryAddress(parts), { ...parts, addressLine: "12 Nguyen Hue" });
+  for (const invalid of [null, { ...parts, provinceCode: "0202" }, { ...parts, wardCode: "" },
+    { ...parts, wardName: "x".repeat(101) }, { ...parts, addressLine: "x".repeat(256) }])
+    assert.equal(getDeliveryAddress(invalid), undefined);
+});
+
 const id = "68000000-0000-4000-8000-000000000101";
 const createdAt = "2026-11-13T12:00:00+07:00";
 const updatedAt = "2026-11-14T01:00:00.123456+07:00";

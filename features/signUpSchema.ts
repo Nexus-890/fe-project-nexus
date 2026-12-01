@@ -1,4 +1,13 @@
 import { z } from "zod";
+import { addressBookSchema } from "./addressBookSchema";
+
+const registrationAddressSchema = addressBookSchema.pick({ addressLine: true, provinceCode: true, wardCode: true }).extend({
+  provinceName: z.string().trim().min(1).max(100),
+  wardName: z.string().trim().min(1).max(100),
+});
+
+/** The parts the address book accepts, or undefined so sign-up still works with the profile address alone. */
+export const getDeliveryAddress = (parts: unknown) => registrationAddressSchema.safeParse(parts).data;
 
 export const signUpSchema = z
   .object({
@@ -19,6 +28,7 @@ export const signUpSchema = z
     }),
     dateOfBirth: z.string().min(1, "Date of birth is required"),
     address: z.string().trim().min(1, "Choose a province and ward, then enter your house number and street"),
+    deliveryAddress: registrationAddressSchema.optional(),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")

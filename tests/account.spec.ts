@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { fillLocalityAddress, mockLocalities } from "./localityFixture";
+import { fillLocalityAddress, fixtureAddress, fixtureProvince, fixtureWard, mockLocalities } from "./localityFixture";
 
 const api = "http://127.0.0.1:3921/api";
 const provider = "http://127.0.0.1:3921/keycloak";
@@ -308,7 +308,15 @@ test("registration opens the check-email screen without creating a signed-in ses
   await fillLocalityAddress(page, "12 Nguyen Hue");
   await page.getByRole("combobox", { name: "Gender", exact: true }).selectOption("OTHER");
   await page.getByRole("checkbox").check();
+  const registered = page.waitForRequest((entry) => entry.url().endsWith("/api/v1/auth/register") && entry.method() === "POST");
   await page.getByRole("button", { name: "Create Account", exact: true }).click();
+  expect((await registered).postDataJSON()).toMatchObject({
+    address: fixtureAddress("12 Nguyen Hue"),
+    deliveryAddress: {
+      addressLine: "12 Nguyen Hue", provinceCode: fixtureProvince.code, provinceName: fixtureProvince.name,
+      wardCode: fixtureWard.code, wardName: fixtureWard.name,
+    },
+  });
   await expect(page).toHaveURL(/\/check-email\?email=new.buyer%40example.test$/);
   await expect(page.getByRole("heading", { name: "Check your email", exact: true })).toBeVisible();
   const calls = (await evidence(request)).requests;
