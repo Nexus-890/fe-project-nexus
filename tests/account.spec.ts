@@ -326,6 +326,39 @@ test("registration opens the check-email screen without creating a signed-in ses
 });
 
 
+test("sign-up can retry the province and ward lists without reloading the page", async ({ page }) => {
+  await mockLocalities(page);
+  let failing: "provinces" | "wards" | null = "provinces";
+  await page.route(/\/api\/v1\/shipping\/(provinces|wards)/, (route) => {
+    const origin = route.request().headers().origin;
+    return failing && route.request().url().includes(`/shipping/${failing}`)
+      ? route.fulfill({
+        status: 503, contentType: "application/problem+json",
+        body: JSON.stringify({ status: 503, title: "Service Unavailable", code: "SHIPMENT_CARRIER_UNAVAILABLE" }),
+        headers: origin ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", Vary: "Origin" } : {},
+      })
+      : route.fallback();
+  });
+  await page.goto("/sign-up");
+  const province = page.getByRole("combobox", { name: "Province or city", exact: true });
+  await page.getByLabel("Full Name", { exact: true }).fill("New Nexus Buyer");
+  await expect(province).toBeDisabled();
+  await page.getByRole("button", { name: "Retry provinces", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Retry provinces", exact: true })).toBeVisible();
+
+  failing = "wards";
+  await page.getByRole("button", { name: "Retry provinces", exact: true }).click();
+  await province.selectOption({ label: fixtureProvince.name });
+  const retryWards = page.getByRole("button", { name: "Retry wards", exact: true });
+  await expect(retryWards).toBeVisible();
+
+  failing = null;
+  await retryWards.click();
+  await fillLocalityAddress(page, "12 Nguyen Hue");
+  await expect(retryWards).toHaveCount(0);
+  await expect(page.getByLabel("Full Name", { exact: true })).toHaveValue("New Nexus Buyer");
+});
+
 test("registration email-send failure keeps the account and offers resend without registering twice", async ({page,request}) => {
   await control(request,{registrationEmailFailure:true});
   await mockLocalities(page);

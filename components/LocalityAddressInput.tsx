@@ -38,6 +38,8 @@ export function LocalityAddressInput({ idPrefix, invalid, describedBy, disabled,
   const wards = useApiQuery({ queryKey: queryKeys.shipping.wards(provinceCode), service: (signal) => getPublicWards(provinceCode, { signal }) },
     { enabled: Boolean(provinceCode), staleTime: Infinity });
 
+  const failed = provinces.isError ? { label: "provinces", query: provinces } : wards.isError ? { label: "wards", query: wards } : null;
+
   const nameOf = (list: { code: string; name: string }[] | undefined, code: string) => list?.find((item) => item.code === code)?.name;
   const emit = (nextStreet: string, nextProvince: string, nextWard: string) => {
     const wardName = nameOf(wards.data, nextWard);
@@ -61,6 +63,15 @@ export function LocalityAddressInput({ idPrefix, invalid, describedBy, disabled,
         <option value="">{provinceCode && wards.isPending ? "Loading wards..." : wards.isError ? "Wards unavailable" : "Ward / Commune"}</option>
         {wards.data?.map((ward) => <option key={ward.code} value={ward.code}>{ward.name}</option>)}
       </select>
+      {failed && (
+        <p role="alert" className="flex flex-wrap items-center gap-x-2 text-sm text-danger sm:col-span-2">
+          Could not load {failed.label}.
+          <button type="button" disabled={disabled} onClick={() => void failed.query.refetch()}
+            className="inline-flex min-h-11 items-center rounded-sm font-medium text-primary underline underline-offset-4 disabled:opacity-60">
+            Retry {failed.label}
+          </button>
+        </p>
+      )}
       <input id={`${idPrefix}-street`} aria-label="House number and street" value={street} maxLength={maxStreetLength} disabled={disabled}
         autoComplete="address-line1" placeholder="House number and street" aria-invalid={invalid || undefined} aria-describedby={describedBy}
         className={`${controlClassName} sm:col-span-2`}
