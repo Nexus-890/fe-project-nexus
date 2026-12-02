@@ -6,7 +6,7 @@ import type { ServiceRequestOptions } from "../types/commonRequestType";
 import type { ApiResponse, Page } from "../types/commonResponseType";
 import type {
   AuctionBid, AuctionBidInput, AuctionCancelRequest, AuctionRoom, AuctionState, AuctionStatus,
-  AuctionUpdateInput, AuctionUpdateRequest, MyAuctionBid, QueuedAuctionBid, AuctionBidResult,
+  AuctionStatusChange, AuctionUpdateInput, AuctionUpdateRequest, MyAuctionBid, QueuedAuctionBid, AuctionBidResult,
 } from "../types/auctionRoomType";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -148,6 +148,22 @@ const readAuctionState = async (id: string, managed: boolean, options: ServiceRe
 export const getAuctionState = (id: string, options: ServiceRequestOptions = {}) => readAuctionState(id, false, options);
 
 export const getManagedAuctionState = (id: string, options: ServiceRequestOptions = {}) => readAuctionState(id, true, options);
+
+export const parseAuctionStatusChange = (value: unknown): AuctionStatusChange => {
+  if (!isRecord(value) || !isUuid(value.id) || !isStatus(value.newStatus) || !isInstant(value.changedAt) ||
+    (value.previousStatus !== null && !isStatus(value.previousStatus)) ||
+    (value.reason !== null && typeof value.reason !== "string") ||
+    (value.changedBy !== null && !isUuid(value.changedBy)))
+    throw createInvalidResponseError("Invalid auction status history");
+  return { id: value.id, previousStatus: value.previousStatus, newStatus: value.newStatus, reason: value.reason, changedBy: value.changedBy, changedAt: value.changedAt };
+};
+
+export const getManagedAuctionStatusHistory = async (id: string, options: ServiceRequestOptions = {}): Promise<AuctionStatusChange[]> => {
+  requireAuctionId(id);
+  const { data } = await requestApi<unknown>("GET", `${auctionPath(id, true)}/status-history`, undefined, { ...options, auth: true });
+  if (!Array.isArray(data)) throw createInvalidResponseError("Invalid auction status history");
+  return data.map(parseAuctionStatusChange);
+};
 
 export const parseAuctionPage = <T>(response: ApiResponse<unknown>, page: number, parse: (value: unknown) => T): Page<T> => {
   if (!Array.isArray(response.data) || !response.page || response.page.number !== page)

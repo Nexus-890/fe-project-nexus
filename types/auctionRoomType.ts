@@ -53,3 +53,12 @@ export type AuctionBidInput = { amount: string; idempotencyKey: string };
 export type AuctionUpdateRequest = components["schemas"]["UpdateAuctionRequest"];
 export type AuctionUpdateInput = Omit<AuctionUpdateRequest, "startingPrice" | "bidIncrement"> & { startingPrice: string; bidIncrement: string };
 export type AuctionCancelRequest = components["schemas"]["CancelAuctionRequest"];
+
+export type AuctionStatusChange = {
+  id: string;
+  previousStatus: AuctionStatus | null;
+  newStatus: AuctionStatus;
+  reason: string | null;
+  changedBy: string | null;
+  changedAt: string;
+};

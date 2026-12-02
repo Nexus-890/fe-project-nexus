@@ -6,9 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "../configs/queryKeys";
 import { useApiMutation, useApiQuery } from "../hooks/useApi";
 import { useAuth } from "../hooks/useAuth";
-import { AUCTION_CANCEL_REASON_LIMIT, adminCancelAuction, getManagedAuction, getManagedAuctionBids, getManagedAuctionState, updateAuction } from "../service/auctionService";
+import { AUCTION_CANCEL_REASON_LIMIT, adminCancelAuction, getManagedAuction, getManagedAuctionBids, getManagedAuctionState, getManagedAuctionStatusHistory, updateAuction } from "../service/auctionService";
 import { SellerError, SellerHeading, SellerPanel, SellerStatus, sellerButton, sellerDanger, sellerInput, sellerPrimary } from "../components/SellerUi";
-import type { AuctionRoom, AuctionUpdateInput } from "../types/auctionRoomType";
+import type { AuctionRoom, AuctionStatusChange, AuctionUpdateInput } from "../types/auctionRoomType";
 import { formatAuctionCancelReason, formatAuctionMoney } from "./auctionRoomUtils";
 import { auctionCancelReasonSchema, auctionStatusLabels, auctionUpdateSchema, formatVietnamTime, isAuctionCancellable, isAuctionEditable, toAuctionUpdateValues, type AuctionUpdateFormValues } from "./adminAuctionUtils";
 import { readBackofficeRoles } from "./backofficeAccess";
@@ -24,6 +24,22 @@ function FieldList({ fields }: { fields: [string, ReactNode][] }) {
   return <dl className="grid gap-4 text-sm sm:grid-cols-2">{fields.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words">{value}</dd></div>)}</dl>;
 }
 
+function changeActor(change: AuctionStatusChange, sellerId: string) {
+  if (!change.changedBy) return "System";
+  return change.changedBy === sellerId ? "Seller" : `Administrator ${change.changedBy.slice(0, 8)}`;
+}
+
+function StatusTimeline({ auction, history }: { auction: AuctionRoom; history: AuctionStatusChange[] }) {
+  return <ol aria-label="Status changes, oldest first" className="space-y-5">{history.map((change) => {
+    const backfilled = change.reason === "RECORDED_BEFORE_HISTORY";
+    return <li key={change.id} className="relative border-l-2 border-primary pl-4">
+      <p className="text-sm font-medium">{change.previousStatus ? <>{auctionStatusLabels[change.previousStatus]} <span aria-hidden="true">→</span><span className="sr-only">to</span> {auctionStatusLabels[change.newStatus]}</> : auctionStatusLabels[change.newStatus]}</p>
+      <p className="mt-1 text-xs text-muted-foreground"><time dateTime={change.changedAt}>{formatVietnamTime(change.changedAt)}</time> · {backfilled ? "Status when history started" : changeActor(change, auction.sellerId)}</p>
+      {backfilled ? <p className="mt-2 text-xs text-muted-foreground">Earlier steps of this auction were not recorded.</p> : change.reason && <p className="mt-2 break-words text-xs leading-5 text-muted-foreground">{formatAuctionCancelReason(change.reason)}</p>}
+    </li>;
+  })}</ol>;
+}
+
 function AuctionEditForm({ auction, onFeedback, onConflict }: AuctionFormProps) {
   const auth = useAuth();
   const client = useQueryClient();
@@ -34,7 +50,7 @@ function AuctionEditForm({ auction, onFeedback, onConflict }: AuctionFormProps) 
   const mutation = useApiMutation<AuctionRoom, AuctionUpdateOperation>({
     execute: ({ input, controller }) => updateAuction(auction.id, input, { context: auth.requestContext, signal: controller.signal }),
     isCurrent: ({ sessionId, controller }) => auth.isSessionCurrent(sessionId) && !controller.signal.aborted,
-    invalidateKey: [queryKeys.auctions.manage.state(auth.sessionId, auction.id), queryKeys.auctions.manage.lists(auth.sessionId)],
+    invalidateKey: [queryKeys.auctions.manage.state(auth.sessionId, auction.id), queryKeys.auctions.manage.statusHistory(auth.sessionId, auction.id), queryKeys.auctions.manage.lists(auth.sessionId)],
   }, {
     onSuccess: (result) => { client.setQueryData(queryKeys.auctions.manage.detail(auth.sessionId, auction.id), result); onFeedback({ tone: "success", text: "Auction updated." }); },
     onError: (error) => { if (error.status === 409) onConflict(error.detail || error.title); },
@@ -71,7 +87,7 @@ function AuctionCancelForm({ auction, onFeedback, onConflict }: AuctionFormProps
   const mutation = useApiMutation<AuctionRoom, AuctionCancelOperation>({
     execute: ({ reason: text, controller }) => adminCancelAuction(auction.id, text, { context: auth.requestContext, signal: controller.signal }),
     isCurrent: ({ sessionId, controller }) => auth.isSessionCurrent(sessionId) && !controller.signal.aborted,
-    invalidateKey: [queryKeys.auctions.manage.state(auth.sessionId, auction.id), queryKeys.auctions.manage.lists(auth.sessionId)],
+    invalidateKey: [queryKeys.auctions.manage.state(auth.sessionId, auction.id), queryKeys.auctions.manage.statusHistory(auth.sessionId, auction.id), queryKeys.auctions.manage.lists(auth.sessionId)],
   }, {
     onSuccess: (result) => { dialog.current?.close(); client.setQueryData(queryKeys.auctions.manage.detail(auth.sessionId, auction.id), result); onFeedback({ tone: "success", text: "Auction cancelled. Bidders will be told it was cancelled." }); },
     onError: (failure) => { dialog.current?.close(); if (failure.status === 409) onConflict(failure.detail || failure.title); },
@@ -120,6 +136,8 @@ function AdminAuctionDetailPage({ auctionId }: { auctionId: string }) {
     service: (signal) => getManagedAuctionState(auctionId, { context: auth.requestContext, signal }) }, { enabled: detail.isSuccess, retry: false, refetchInterval: live });
   const bids = useApiQuery({ queryKey: queryKeys.auctions.manage.bids(auth.sessionId, auctionId, bidPage), meta: { requiresAuth: true },
     service: (signal) => getManagedAuctionBids(auctionId, bidPage, { context: auth.requestContext, signal }) }, { enabled: detail.isSuccess, retry: false, refetchInterval: live });
+  const history = useApiQuery({ queryKey: queryKeys.auctions.manage.statusHistory(auth.sessionId, auctionId), meta: { requiresAuth: true },
+    service: (signal) => getManagedAuctionStatusHistory(auctionId, { context: auth.requestContext, signal }) }, { enabled: detail.isSuccess, retry: false, refetchInterval: live });
   const back = <Link href="/backoffice/auctions" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">Back to auctions</Link>;
   if (!detail.data) return <>{back}{detail.error ? <SellerError error={detail.error} retry={() => void detail.refetch()} /> : <p role="status">Loading auction…</p>}</>;
 
@@ -128,7 +146,7 @@ function AdminAuctionDetailPage({ auctionId }: { auctionId: string }) {
   const time = (instant: string) => <time dateTime={instant}>{formatVietnamTime(instant)}</time>;
   const count = (value: number) => <span className="font-mono">{value}</span>;
   const reference = (id: string) => <span className="break-all font-mono text-xs">{id}</span>;
-  const reloadAfterConflict = (text: string) => { setFeedback({ tone: "danger", text }); void detail.refetch(); void state.refetch(); void bids.refetch(); };
+  const reloadAfterConflict = (text: string) => { setFeedback({ tone: "danger", text }); void detail.refetch(); void state.refetch(); void bids.refetch(); void history.refetch(); };
   const formProps = { auction, onFeedback: setFeedback, onConflict: reloadAfterConflict };
   return <>
     {back}
@@ -148,6 +166,7 @@ function AdminAuctionDetailPage({ auctionId }: { auctionId: string }) {
           ["Status", auctionStatusLabels[state.data.status]], ["Current price", money(state.data.currentPrice)], ["Bids", count(state.data.bidCount)],
           ["Leader", state.data.leaderBidderName ?? "No bids yet"], ["Ends", time(state.data.endAt)], ["Server time", time(state.data.serverTime)],
         ]} />}</SellerPanel>
+        <SellerPanel title="Status timeline">{history.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading status changes…</p> : history.error ? <SellerError error={history.error} retry={() => void history.refetch()} /> : !history.data.length ? <p role="status" className="text-sm text-muted-foreground">Created, not scheduled yet. Status changes appear here.</p> : <StatusTimeline auction={auction} history={history.data} />}</SellerPanel>
         {isAdmin && isAuctionEditable(auction.status) && <AuctionEditForm {...formProps} />}
         {isAdmin && isAuctionCancellable(auction.status) && <AuctionCancelForm {...formProps} />}
       </div>

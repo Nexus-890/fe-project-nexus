@@ -430,7 +430,7 @@ test("Support Staff reads auctions without edit or cancel controls and sends no 
   await page.goto(auctionPath(18));
   const cancellationActor = page.getByText("Cancelled by", { exact: true }).locator("..").locator("dd");
   await expect(cancellationActor).toHaveText("System");
-  await expect(page.getByText("STOCK_UNAVAILABLE", { exact: true })).toBeVisible();
+  await expect(page.getByText("Its stock was not available.", { exact: true })).toBeVisible();
   expect((await request.post(`${api}/test/auction`, { data: {
     id: cancelledId, cancelledBy: "SELLER", cancelledReason: "Seller withdrew the listing",
   } })).ok()).toBe(true);

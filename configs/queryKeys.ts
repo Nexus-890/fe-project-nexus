@@ -102,6 +102,7 @@ export const queryKeys = {
       list: (sessionId: number, status: AuctionStatus, page: number) => ["auctions", "manage", sessionId, "list", { status, page }] as const,
       detail: (sessionId: number, id: string) => ["auctions", "manage", sessionId, id, "detail"] as const,
       state: (sessionId: number, id: string) => ["auctions", "manage", sessionId, id, "state"] as const,
+      statusHistory: (sessionId: number, id: string) => ["auctions", "manage", sessionId, id, "status-history"] as const,
       bids: (sessionId: number, id: string, page: number) => ["auctions", "manage", sessionId, id, "bids", page] as const,
     },
     detail: (id: string) => ["auctions", id, "detail"] as const,
