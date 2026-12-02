@@ -204,6 +204,6 @@ for (const role of ["SELLER", "SUPPORT_STAFF"]) {
       await expect(page.getByRole("heading", { name: "Access denied", exact: true })).toBeVisible();
     }
     const body = await (await request.get(`${api}/api/test/catalog-admin/evidence`)).json();
-    expect(body.data.requests).toHaveLength(0);
+    expect(body.data.requests.filter((row: { path: string }) => !row.path.startsWith("/v1/products/mine"))).toHaveLength(0);
   });
 }

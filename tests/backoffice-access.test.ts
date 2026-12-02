@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { backofficeMenu, canAccessBackofficePath, hasBackofficeAccess, readBackofficeRoles, readBackofficeSubject, resolveAuctionWorkspace, resolvePromotionWorkspace, resolveRoleLanding, sellerAuctionHref } from "../features/backofficeAccess";
+import { backofficeMenu, canAccessBackofficePath, groupBackofficeMenu, hasBackofficeAccess, readBackofficeRoles, readBackofficeSubject, resolveAuctionWorkspace, resolvePromotionWorkspace, resolveRoleLanding, sellerAuctionHref } from "../features/backofficeAccess";
 
 const token = (claims: unknown) => `header.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.signature`;
 
@@ -12,8 +12,10 @@ test("back-office access uses the flat JWT roles and never privileges or nested 
 });
 
 test("role menu and direct-route guards agree for seller, admin, support and mixed roles", () => {
-  assert.deepEqual(backofficeMenu(["SELLER"]).map((item) => item.label), ["Vouchers", "Products", "Auctions", "Sales", "Warehouse", "Bank accounts", "Payout history"]);
-  assert.deepEqual(backofficeMenu(["SUPPORT_STAFF"]).map((item) => item.label), ["Reputation", "Rating disputes", "Notification deliveries", "Users", "Orders", "Payments", "Manual payouts", "Refunds", "Shipments", "Auctions", "Event Logs", "System Health"]);
+  assert.deepEqual(backofficeMenu(["SELLER"]).map((item) => item.label), ["Products", "Auctions", "Sales", "Warehouse", "Bank accounts", "Payout history", "Vouchers"]);
+  assert.deepEqual(backofficeMenu(["SUPPORT_STAFF"]).map((item) => item.label), ["Orders", "Shipments", "Refunds", "Auctions", "Payments", "Manual payouts", "Users", "Reputation", "Rating disputes", "Event Logs", "Notification deliveries", "System Health"]);
+  assert.deepEqual(groupBackofficeMenu(backofficeMenu(["ADMIN"])).map((section) => section.group), ["Orders & delivery", "Payments & payouts", "Catalog & stock", "Marketing", "Users & trust", "System"]);
+  assert.deepEqual(groupBackofficeMenu(backofficeMenu(["SELLER"])).map((section) => section.group), ["Selling"]);
   assert.ok(backofficeMenu(["ADMIN"]).some((item) => item.href === "/backoffice/stock"));
   assert.equal(canAccessBackofficePath("/backoffice/stock", ["SELLER"]), false);
   assert.equal(canAccessBackofficePath("/backoffice/warehouse", ["SELLER"]), true);

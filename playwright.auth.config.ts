@@ -49,6 +49,7 @@ export default defineConfig({
         NEXT_PUBLIC_CART_MOCK: "false",
         NEXT_PUBLIC_GUEST_CART_ENABLED: "true",
         NEXT_PUBLIC_ACCOUNT_EXTENSIONS_ENABLED: "false",
+        NEXT_PUBLIC_SELLER_APPLICATION_ENABLED: "false",
         NEXUS_TEST_AUTH_PROBE: "true",
         NEXT_PUBLIC_KEYCLOAK_URL: `${simulation}/keycloak`,
         NEXT_PUBLIC_KEYCLOAK_REALM: "nexus",

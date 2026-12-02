@@ -73,7 +73,7 @@ for (const width of [375, 768]) {
 
     await trigger.click();
     await navigation.getByRole("link", { name: "My profile", exact: true }).click();
-    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fprofile$/);
     await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   });
 }

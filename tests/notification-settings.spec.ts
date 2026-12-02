@@ -108,13 +108,13 @@ test("administrator filters failed deliveries, opens attempts, and can recover f
   }
 });
 
-test("support staff cannot read administrator notification deliveries", async ({ page, request }) => {
+test("support staff can read notification deliveries", async ({ page, request }) => {
   let reads = 0;
   await page.route(`${moderationApi}/api/v1/notifications/deliveries**`, (route) => { reads++; return route.fulfill({ headers, json: envelope([]) }); });
   await signInModeration(page, request, "SUPPORT_STAFF", "/backoffice");
   await page.goto("/backoffice/notification-deliveries");
-  await expect(page.getByRole("heading", { name: "Access denied", exact: true })).toBeVisible();
-  expect(reads).toBe(0);
+  await expect(page.getByRole("heading", { name: "Notification deliveries", exact: true })).toBeVisible();
+  expect(reads).toBeGreaterThan(0);
 });
 
 test("an SSE revision during the initial inbox load starts fresh reads and ignores late old responses", async ({ page, request }) => {

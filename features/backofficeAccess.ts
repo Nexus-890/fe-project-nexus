@@ -2,7 +2,9 @@ import { safeReturnTo } from "./oidc";
 
 const roleNames = ["BUYER", "SELLER", "ADMIN", "SUPPORT_STAFF"] as const;
 export type BackofficeRole = typeof roleNames[number];
-export type BackofficeMenuItem = { label: string; href: string; placeholder?: boolean };
+export const backofficeMenuGroups = ["Selling", "Orders & delivery", "Payments & payouts", "Catalog & stock", "Marketing", "Users & trust", "System"] as const;
+export type BackofficeMenuGroup = typeof backofficeMenuGroups[number];
+export type BackofficeMenuItem = { label: string; href: string; group: BackofficeMenuGroup; placeholder?: boolean };
 
 /** UI access uses the flat roles claim. The API remains responsible for JWT validation and authorization. */
 export function readBackofficeRoles(accessToken: string | null): BackofficeRole[] {
@@ -49,41 +51,36 @@ export function sellerAuctionHref(roles: readonly BackofficeRole[], reference?: 
 }
 
 export function backofficeMenu(roles: readonly BackofficeRole[]): BackofficeMenuItem[] {
+  const admin = roles.includes("ADMIN");
+  const staff = admin || roles.includes("SUPPORT_STAFF");
+  const seller = roles.includes("SELLER");
   const items: BackofficeMenuItem[] = [];
-  if (roles.includes("ADMIN")) items.push({ label: "Promotions", href: "/backoffice/promotions" });
-  if (roles.includes("ADMIN") || roles.includes("SELLER")) items.push({ label: "Vouchers", href: "/backoffice/vouchers" });
-  if (roles.includes("SELLER")) items.push(
-    { label: "Products", href: "/backoffice/products" },
-    ...(resolveAuctionWorkspace(roles) === "seller" ? [{ label: "Auctions", href: "/backoffice/auctions" }] : []),
-    { label: "Sales", href: "/backoffice/sales" },
-    { label: "Warehouse", href: "/backoffice/warehouse" },
-    { label: "Bank accounts", href: "/backoffice/bank-accounts" },
-    ...(!roles.includes("ADMIN") ? [{ label: "Payout history", href: "/backoffice/payouts" }] : []),
-  );
-  if (roles.includes("ADMIN")) items.push({ label: "Payouts", href: "/backoffice/payouts" });
-  if (roles.includes("ADMIN") || roles.includes("SUPPORT_STAFF")) items.push(
-    { label: "Reputation", href: "/backoffice/reputations" },
-    { label: "Rating disputes", href: "/backoffice/rating-disputes" },
-    { label: "Notification deliveries", href: "/backoffice/notification-deliveries" },
-  );
-  if (roles.includes("ADMIN")) items.push({ label: "Categories", href: "/backoffice/categories" }, { label: "Warehouses", href: "/backoffice/warehouses" }, { label: "Stock", href: "/backoffice/stock" });
-  if (roles.includes("ADMIN") || roles.includes("SUPPORT_STAFF")) items.push(
-    { label: "Users", href: "/backoffice/users" },
-    { label: "Orders", href: "/backoffice/orders" },
-    { label: "Payments", href: "/backoffice/payments" },
-    { label: "Manual payouts", href: "/backoffice/manual-payouts" },
-    { label: "Refunds", href: "/backoffice/refunds" },
-    { label: "Shipments", href: "/backoffice/shipments" },
-    { label: "Auctions", href: "/backoffice/auctions" },
-    { label: "Event Logs", href: "/backoffice/event-logs" },
-    { label: "System Health", href: "/backoffice/health" },
-  );
-  if (roles.includes("ADMIN")) items.push(
-    { label: "Seller Applications", href: "/backoffice/seller-applications" },
-    { label: "Audit Logs", href: "/backoffice/audit-logs" },
-  );
-  if (roles.includes("ADMIN")) items.push({ label: "Configuration", href: "/backoffice/configuration" });
-  return items;
+  const add = (group: BackofficeMenuGroup, ...entries: [string, string][]) =>
+    entries.forEach(([label, href]) => items.push({ label, href, group }));
+  if (seller) {
+    add("Selling", ["Products", "/backoffice/products"]);
+    if (resolveAuctionWorkspace(roles) === "seller") add("Selling", ["Auctions", "/backoffice/auctions"]);
+    add("Selling", ["Sales", "/backoffice/sales"], ["Warehouse", "/backoffice/warehouse"], ["Bank accounts", "/backoffice/bank-accounts"]);
+    if (!admin) add("Selling", ["Payout history", "/backoffice/payouts"]);
+  }
+  if (staff) add("Orders & delivery", ["Orders", "/backoffice/orders"], ["Shipments", "/backoffice/shipments"], ["Refunds", "/backoffice/refunds"], ["Auctions", "/backoffice/auctions"]);
+  if (admin) add("Payments & payouts", ["Payouts", "/backoffice/payouts"]);
+  if (staff) add("Payments & payouts", ["Payments", "/backoffice/payments"], ["Manual payouts", "/backoffice/manual-payouts"]);
+  if (admin) add("Catalog & stock", ["Categories", "/backoffice/categories"], ["Warehouses", "/backoffice/warehouses"], ["Stock", "/backoffice/stock"]);
+  if (admin) add("Marketing", ["Promotions", "/backoffice/promotions"]);
+  if (admin || seller) add(admin ? "Marketing" : "Selling", ["Vouchers", "/backoffice/vouchers"]);
+  if (staff) add("Users & trust", ["Users", "/backoffice/users"]);
+  if (admin) add("Users & trust", ["Seller Applications", "/backoffice/seller-applications"]);
+  if (staff) add("Users & trust", ["Reputation", "/backoffice/reputations"], ["Rating disputes", "/backoffice/rating-disputes"]);
+  if (staff) add("System", ["Event Logs", "/backoffice/event-logs"]);
+  if (admin) add("System", ["Audit Logs", "/backoffice/audit-logs"]);
+  if (staff) add("System", ["Notification deliveries", "/backoffice/notification-deliveries"], ["System Health", "/backoffice/health"]);
+  if (admin) add("System", ["Configuration", "/backoffice/configuration"]);
+  return backofficeMenuGroups.flatMap((group) => items.filter((item) => item.group === group));
+}
+
+export function groupBackofficeMenu(items: readonly BackofficeMenuItem[]): { group: BackofficeMenuGroup; items: BackofficeMenuItem[] }[] {
+  return backofficeMenuGroups.map((group) => ({ group, items: items.filter((item) => item.group === group) })).filter((section) => section.items.length > 0);
 }
 
 const nestedSections = ["/backoffice/products", "/backoffice/auctions", "/backoffice/users"];
