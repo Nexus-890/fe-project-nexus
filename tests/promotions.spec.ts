@@ -62,7 +62,8 @@ test("admin event review and seller voucher terms complete through the real UI",
   await expect(seller.getByRole("status").filter({ hasText: "Registration pending." })).toBeVisible();
   await page.reload(); await page.getByRole("button", { name: "Registrations", exact: true }).click();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Seller registrations", exact: true })).toContainText("APPROVED");
+  await expect(page.getByRole("dialog", { name: "Seller registrations", exact: true })).toContainText("APPROVED");
+  await page.getByRole("dialog", { name: "Seller registrations", exact: true }).getByRole("button", { name: "Close", exact: true }).click();
   const eventRequest = (await (await request.get(`${api}/api/test/evidence`)).json()).requests.find((r: { method: string; path: string }) => r.method === "PATCH" && r.path.endsWith("/status"));
   const eventId = eventRequest.path.split("/").at(-2);
   await page.getByRole("button", { name: "Platform / event vouchers", exact: true }).click();

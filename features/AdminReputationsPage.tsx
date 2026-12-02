@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { AdminEmptyState, AdminError, AdminPageHeader, AdminPagination, adminInputClass, adminSelectClass } from "../components/AdminPrimitives";
 import { Button } from "../components/button";
 import ReputationRestrictionList from "../components/ReputationRestrictionList";
@@ -60,20 +61,23 @@ function AdminReputationsContent() {
   const roles = readBackofficeRoles(auth.accessToken);
   const canManage = roles.includes("ADMIN");
   const allowed = canManage || roles.includes("SUPPORT_STAFF");
-  const [search, setSearch] = useState("");
+  const linked = useSearchParams().get("q")?.trim() ?? "";
+  const [search, setSearch] = useState(linked);
   const [selected, setSelected] = useState<UserResponse | null>(null);
   const [page, setPage] = useState(0);
   const filters = { q: search, role: "", status: "", page, size: 10, sort: "fullName" as const, direction: "asc" as const };
   const users = useApiQuery({ queryKey: queryKeys.admin.users(auth.sessionId, filters), meta: { requiresAuth: true },
     service: (signal) => getAdminUsers(filters, { context: auth.requestContext, signal }) }, { enabled: allowed && auth.status === "authenticated" });
+  const onlyMatch = linked && search === linked && users.data?.users.length === 1 ? users.data.users[0] : null;
+  const shown = selected ?? onlyMatch;
   if (!allowed) return <AdminEmptyState title="Reputation management is restricted" />;
   return <div className="space-y-5"><AdminPageHeader title="Reputations" description={canManage ? "Review transactions and manage temporary action restrictions." : "Review transactions and action restrictions. Only administrators can change restrictions."} />
     <form onSubmit={(event) => { event.preventDefault(); setSearch(String(new FormData(event.currentTarget).get("search") ?? "").trim()); setPage(0); }} className="flex flex-wrap items-end gap-3">
-      <label className="grid min-w-0 flex-1 gap-1 text-sm">Find user<input name="search" placeholder="Name or email" className={adminInputClass} /></label><Button type="submit">Search users</Button></form>
+      <label className="grid min-w-0 flex-1 gap-1 text-sm">Find user<input name="search" defaultValue={linked} placeholder="Name or email" className={adminInputClass} /></label><Button type="submit">Search users</Button></form>
     {users.isPending ? <p role="status">Loading users…</p> : users.error ? <AdminError error={users.error} onRetry={() => void users.refetch()} /> : users.data && <>
       <ul className="divide-y divide-border rounded-sm border border-border">{users.data.users.map((user) => <li key={user.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0 text-sm"><p className="break-words font-medium">{user.fullName}</p><p className="break-all text-xs text-muted-foreground">{user.email}</p></div><Button variant={selected?.id === user.id ? "secondary" : "outline"} onClick={() => setSelected(user)}>{canManage ? "Manage reputation" : "View reputation"}<span className="sr-only"> for {user.fullName}</span></Button></li>)}</ul>
       {!users.data.users.length && <AdminEmptyState title="No users found" />}<AdminPagination page={users.data.page} onPageChange={setPage} /></>}
-    {selected && <UserRestrictions key={`${auth.sessionId}:${selected.id}`} user={selected} canManage={canManage} />}
+    {shown && <UserRestrictions key={`${auth.sessionId}:${shown.id}`} user={shown} canManage={canManage} />}
   </div>;
 }
 

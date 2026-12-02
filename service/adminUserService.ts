@@ -30,6 +30,12 @@ export const getAdminUsers = async (filters: AdminUserFilters, options: ServiceR
   return { users: response.data, page: response.page };
 };
 
+export const getAdminUser = async (id: string, options: ServiceRequestOptions = {}): Promise<UserResponse> => {
+  const response = await requestApi<unknown>("GET", `${ADMIN_USER_PATH}/${encodeURIComponent(id)}`, undefined, { ...options, auth: true });
+  if (!isUserResponse(response.data)) throw createInvalidResponseError("User response is invalid.");
+  return response.data;
+};
+
 /** #211 endpoints below require that backend branch; failures remain visible, with no mock fallback. */
 export const createAdminUser = async (input: AdminCreateUserRequest, options: ServiceRequestOptions = {}): Promise<UserResponse> => {
   const { fullName, email, phone, password, identityNumber, gender, address, dateOfBirth, roleCodes } = input;
