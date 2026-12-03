@@ -58,11 +58,16 @@ const parseRefundEvidence = (v: unknown): RefundEvidence => {
   if (!isRecord(v) || !uuid(v.evidenceId) || !evidenceType(v.contentType) || !Number.isSafeInteger(v.sizeBytes) || Number(v.sizeBytes) < 1 || Number(v.sizeBytes) > maxEvidenceBytes || !text(v.bankReference) || v.bankReference.length > 100 || !uuid(v.uploadedBy) || !instant(v.uploadedAt)) return fail("Invalid refund evidence.");
   return { evidenceId: v.evidenceId, contentType: v.contentType, sizeBytes: Number(v.sizeBytes), bankReference: v.bankReference, uploadedBy: v.uploadedBy, uploadedAt: v.uploadedAt };
 };
+const parseRefundRecipient = (v: unknown): Refund["recipient"] => {
+  if (v === undefined || v === null) return null;
+  if (!isRecord(v) || typeof v.bankCode !== "string" || !/^\d{6}$/.test(v.bankCode) || typeof v.accountLast4 !== "string" || !/^\d{4}$/.test(v.accountLast4) || !text(v.accountHolderName) || v.accountHolderName.length > 100 || typeof v.locked !== "boolean" || ["accountNumber", "accountEncrypted"].some((key) => Object.hasOwn(v, key))) return fail("Invalid refund recipient.");
+  return { bankCode: v.bankCode, accountLast4: v.accountLast4, accountHolderName: v.accountHolderName, locked: v.locked };
+};
 export const parseRefund = (v: unknown): Refund => {
   if (!isRecord(v) || !uuid(v.refundId) || !uuid(v.orderId) || !money(v.amount) || v.amount <= 0 || v.currency !== "VND" || !["REQUESTED", "COMPLETED"].includes(String(v.status)) || !text(v.reason) || !instant(v.requestedAt) || !(v.completedAt === null || instant(v.completedAt)) || !Array.isArray(v.evidence) || v.evidence.length > MAX_REFUND_EVIDENCE_FILES) return fail("Invalid refund.");
   const evidence = v.evidence.map(parseRefundEvidence);
   if (new Set(evidence.map((file) => file.evidenceId)).size !== evidence.length) fail("Duplicate refund evidence.");
-  return { refundId: v.refundId, orderId: v.orderId, amount: v.amount, currency: v.currency, status: v.status as Refund["status"], reason: v.reason, requestedAt: v.requestedAt, completedAt: v.completedAt as string | null, evidence };
+  return { refundId: v.refundId, orderId: v.orderId, amount: v.amount, currency: v.currency, status: v.status as Refund["status"], reason: v.reason, requestedAt: v.requestedAt, completedAt: v.completedAt as string | null, evidence, recipient: parseRefundRecipient(v.recipient) };
 };
 export const getOrderRefunds = async (orderId: string, options: ServiceRequestOptions = {}): Promise<Refund[]> => {
   requireId(orderId); const response = await requestApi("GET", "/api/v1/refunds", undefined, { ...options, auth: true, params: { orderId } });
@@ -94,6 +99,10 @@ export const uploadRefundEvidence = async (id: string, input: RefundEvidenceInpu
   const form = new FormData(); form.append("file", input.file, input.file.name); form.append("bankReference", bankReference);
   const { data } = await requestApi("POST", `/api/v1/refunds/${id}/evidence`, form, { ...options, auth: true, params: undefined });
   const refund = parseRefund(data); if (refund.refundId !== id) fail("Refund evidence reference mismatch."); return refund;
+};
+export const getRefundTransferQr = async (id: string, options: ServiceRequestOptions = {}): Promise<Blob> => {
+  requireId(id);
+  return requestApiBlob(`/api/v1/refunds/${id}/transfer-qr`, ["image/png"], { ...options, auth: true, params: undefined });
 };
 export const getRefundEvidence = async (id: string, evidenceId: string, options: ServiceRequestOptions = {}): Promise<Blob> => {
   requireId(id); requireId(evidenceId);

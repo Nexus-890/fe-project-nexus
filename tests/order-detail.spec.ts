@@ -140,8 +140,18 @@ test("paid cancellation displays awaiting, requested and completed refund states
   await signIn(page, `/order/${paidId}`);
   await expect(page.getByRole("region", { name: "Order history", exact: true })).toContainText("Payment confirmed");
   await cancel(page, "Please refund this purchase");
+  const account = page.getByRole("group", { name: "Refund bank account", exact: true });
+  expect(await account.getByLabel("Bank", { exact: true }).evaluate((select: HTMLSelectElement) => select.validity.valueMissing)).toBe(true);
+  expect((await evidence(request)).cancellations).toHaveLength(0);
+  await account.getByLabel("Bank", { exact: true }).selectOption("970436");
+  await account.getByLabel("Account number", { exact: true }).fill("0123456789");
+  await account.getByLabel("Account holder name", { exact: true }).fill("nguyen van a");
+  await page.getByRole("button", { name: "Confirm cancellation", exact: true }).click();
   const refund = page.getByRole("region", { name: "Refund status", exact: true });
   await expect(refund).toContainText("Awaiting refund");
+  await expect(page.getByTestId("refund-status-account")).toContainText("Vietcombank •••• 6789 · NGUYEN VAN A");
+  const saved = (await evidence(request)).refundAccounts;
+  expect(saved).toEqual([expect.objectContaining({ method: "PUT", bankCode: "970436", accountLast4: "6789", accountHolderName: "NGUYEN VAN A" })]);
   await expect(page.getByRole("button", { name: "Cancel order", exact: true })).toHaveCount(0);
   await control(request, `order?id=${paidId}&status=REFUND_REQUESTED`);
   await page.getByRole("button", { name: "Refresh refund status", exact: true }).click();

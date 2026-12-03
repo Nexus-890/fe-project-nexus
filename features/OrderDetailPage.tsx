@@ -18,6 +18,9 @@ import { queryKeys } from "../configs/queryKeys";
 import { useApiMutation, useApiQuery } from "../hooks/useApi";
 import { useAuth } from "../hooks/useAuth";
 import { cancelOrder, confirmReceipt, getOrder, getOrderHistory, reportReceiptIssue } from "../service/orderService";
+import { getRefundAccount, refundAccountProblem, saveRefundAccount } from "../service/refundAccountService";
+import { RefundAccountFields, emptyRefundAccount, refundAccountSummary } from "../components/RefundAccountFields";
+import type { RefundAccountInput } from "../types/refundAccountType";
 import { getOrderShipment, getShipmentTracking } from "../service/shipmentService";
 import type { OrderDetail, OrderGroup, OrderStatus } from "../types/orderResponseType";
 import type { ShipmentTracking as ShipmentTrackingData } from "../types/shipmentResponseType";
@@ -62,6 +65,9 @@ function OrderContents({ orderId, result }: { orderId: string; result: boolean }
   const client = useQueryClient();
   const [reason, setReason] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [refundForm, setRefundForm] = useState<RefundAccountInput>(emptyRefundAccount);
+  const [otherRefundAccount, setOtherRefundAccount] = useState(false);
+  const [refundProblem, setRefundProblem] = useState("");
   const [addressOpenedAt, setAddressOpenedAt] = useState<number | null>(null);
   const [reasonError, setReasonError] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
@@ -97,15 +103,26 @@ function OrderContents({ orderId, result }: { orderId: string; result: boolean }
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const cancellation = useApiMutation<OrderGroup, { reason: string; sessionId: number }>({
+  const refundStage = order.data && (order.data.status === "PAID" && order.data.canCancel ||
+    order.data.status === "CANCELED" || order.data.status === "REFUND_REQUESTED");
+  const refundAccount = useApiQuery({
+    queryKey: queryKeys.account.refundAccount(auth.sessionId), meta: { requiresAuth: true },
+    service: (signal) => getRefundAccount({ context: auth.requestContext, signal }),
+  }, { enabled: !result && !!refundStage && auth.user?.id === order.data?.userId, retry: false });
+  const cancellation = useApiMutation<OrderGroup, { reason: string; account: RefundAccountInput | null; sessionId: number }>({
     mutationKey: ["orders", auth.sessionId, "cancel", orderId],
     isCurrent: (variables) => auth.isSessionCurrent(variables.sessionId),
-    execute: (variables) => cancelOrder(orderId, variables.reason, { context: auth.requestContext }),
-    invalidateKey: [["orders", auth.sessionId], ["payment", auth.sessionId], queryKeys.cart.me(auth.sessionId)],
+    execute: async (variables) => {
+      if (variables.account) await saveRefundAccount(variables.account, { context: auth.requestContext });
+      return cancelOrder(orderId, variables.reason, { context: auth.requestContext });
+    },
+    invalidateKey: [["orders", auth.sessionId], ["payment", auth.sessionId], queryKeys.cart.me(auth.sessionId), queryKeys.account.refundAccount(auth.sessionId)],
   }, { onSuccess: (group) => {
     client.setQueryData(queryKeys.orders.group(auth.sessionId, group.orderGroupId), group);
     setCancelOpen(false);
     setReason("");
+    setRefundForm(emptyRefundAccount);
+    setOtherRefundAccount(false);
   }, onError: async (error, variables) => {
     if (error.status === 409 && auth.isSessionCurrent(variables.sessionId)) {
       await client.invalidateQueries({ queryKey: ["orders", variables.sessionId], refetchType: "active" });
@@ -222,12 +239,32 @@ function OrderContents({ orderId, result }: { orderId: string; result: boolean }
           if (cancellation.isPending) return;
           if (!reason.trim() || reason.trim().length > 500) { setReasonError(true); return; }
           setReasonError(false);
-          cancellation.mutate({ reason, sessionId: auth.sessionId });
+          const account = !pending && (otherRefundAccount || !refundAccount.data) ? refundForm : null;
+          if (!pending && refundAccount.isLoading) return;
+          const problem = account ? refundAccountProblem(account) : null;
+          setRefundProblem(problem || "");
+          if (problem) return;
+          cancellation.mutate({ reason, account, sessionId: auth.sessionId });
         }}>
           <label htmlFor="cancel-reason" className="text-sm font-medium">Why do you want to cancel?</label>
           <p id="cancel-order-help" className="mt-2 text-xs leading-5 text-muted-foreground">{pending ? "This cancels every pending order in this payment group. Items from the other orders return to your cart." : "This cancels only this order. Your payment will enter the refund process; the other orders are unchanged."}</p>
           <textarea id="cancel-reason" value={reason} onChange={(event) => setReason(event.target.value)} required maxLength={500} disabled={cancellation.isPending} aria-invalid={!!reasonMessage} aria-describedby={`cancel-order-help${reasonMessage ? " cancel-reason-error" : ""}`} className="mt-3 min-h-24 w-full rounded-sm border border-input bg-background p-3 text-sm" />
           {reasonMessage && <p id="cancel-reason-error" role="alert" className="mt-2 text-sm text-danger">{reasonMessage}</p>}
+          {!pending && <fieldset aria-label="Refund bank account" className="mt-5 space-y-3 border-t border-border pt-4">
+            <legend className="text-sm font-medium">Where should we send your refund?</legend>
+            {refundAccount.isLoading ? <p role="status" className="text-sm text-muted-foreground">Loading your refund account…</p> :
+              refundAccount.data && !otherRefundAccount ? <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm" data-testid="cancel-refund-account">Refund to <span className="font-medium">{refundAccountSummary(refundAccount.data)}</span></p>
+                <button type="button" className={buttonClass} disabled={cancellation.isPending} onClick={() => { setOtherRefundAccount(true); setRefundProblem(""); }}>Use a different account</button>
+              </div> : <>
+                <p className="text-xs leading-5 text-muted-foreground">Nexus support transfers the refund to this account. It is saved to your profile for later refunds.</p>
+                <RefundAccountFields id="cancel-refund" value={refundForm} disabled={cancellation.isPending} invalid={!!refundProblem}
+                  onChange={(next) => { setRefundForm(next); setRefundProblem(""); }} />
+                {refundAccount.data && <button type="button" className={buttonClass} disabled={cancellation.isPending} onClick={() => { setOtherRefundAccount(false); setRefundForm(emptyRefundAccount); setRefundProblem(""); }}>Use my saved account</button>}
+              </>}
+            {refundAccount.isError && <p className="text-xs text-muted-foreground">Your saved refund account could not be loaded; enter one below.</p>}
+            {refundProblem && <p role="alert" className="text-sm text-danger">{refundProblem}</p>}
+          </fieldset>}
           <div className="mt-3 flex flex-wrap gap-3">
             <button type="submit" disabled={cancellation.isPending} className={`${buttonClass} border-danger bg-danger text-danger-foreground hover:bg-danger/90`}>{cancellation.isPending ? "Canceling…" : "Confirm cancellation"}</button>
             <button type="button" disabled={cancellation.isPending} className={buttonClass} onClick={() => { setCancelOpen(false); cancellation.reset(); }}>Keep order</button>
@@ -239,6 +276,9 @@ function OrderContents({ orderId, result }: { orderId: string; result: boolean }
           <h2 className="flex items-center gap-2 text-base font-semibold"><RotateCcw size={18} aria-hidden="true" />Refund status</h2>
           <p role="status" className="mt-3 text-sm font-medium">{refund}</p>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">{refund === "Refunded" ? "Your refund has been completed." : refund === "Refund requested" ? "Your refund request is being processed. Check back here for updates." : "Your paid order has been cancelled. We are waiting for the refund process to start."}</p>
+          {refund !== "Refunded" && auth.user?.id === current.userId && refundAccount.isSuccess && <p className="mt-3 text-sm" data-testid="refund-status-account">{refundAccount.data
+            ? <>Refund account: <span className="font-medium">{refundAccountSummary(refundAccount.data)}</span>. <Link href="/profile#refund-account" className="text-primary underline">Change it in your profile</Link></>
+            : <>Add a refund bank account so support can transfer your money. <Link href="/profile#refund-account" className="text-primary underline">Add refund account</Link></>}</p>}
           {refund !== "Refunded" && <button type="button" className={`${buttonClass} mt-4`} disabled={order.isFetching || history.isFetching} onClick={() => void Promise.all([order.refetch(), history.refetch()])}>{order.isFetching || history.isFetching ? "Refreshing…" : "Refresh refund status"}</button>}
         </section>}
     {!result && (shipment.isPending ? <p role="status" className="mt-10 text-sm text-muted-foreground">Checking shipping updates…</p> : shipment.isError ? <div className="mt-10 rounded-sm border border-border p-5"><p role="alert" className="text-sm text-danger">{shipment.error.detail || "Unable to load shipping updates."}</p><button type="button" className={`${buttonClass} mt-3`} onClick={() => void shipment.refetch()}>Retry shipping updates</button></div> : shipment.data ? <ShipmentTracking shipment={shipment.data} /> : null)}

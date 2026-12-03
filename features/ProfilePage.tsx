@@ -18,6 +18,7 @@ import MyReputation from "./MyReputation";
 import ReputationCard from "@/components/ReputationCard";
 import PenaltyHistoryCard from "@/components/PenaltyHistoryCard";
 import ChangePasswordCard from "@/components/ChangePasswordCard";
+import { RefundAccountCard } from "@/features/RefundAccountCard";
 import PhoneVerificationCard from "@/features/PhoneVerificationCard";
 import { ACCOUNT_EXTENSIONS_ENABLED } from "@/configs/account";
 
@@ -90,6 +91,7 @@ function ProfilePage() {
       <Link href="/ratings" className="inline-flex min-h-11 items-center text-sm text-primary underline">View ratings received and submit a dispute</Link>
       <PersonalInformationCard key={`${sessionId}:${user.id}`} user={user} onSave={updateProfile} />
       {ACCOUNT_EXTENSIONS_ENABLED && <PhoneVerificationCard key={`phone:${sessionId}:${user.phone}`} initialPhone={user.phone} />}
+      <RefundAccountCard key={`refund:${sessionId}:${user.id}`} />
       <ChangePasswordCard />
       <PenaltyHistoryCard penalties={penalties.data} busy={penalties.isFetching}
         error={penalties.isError ? penalties.error.detail || "Unable to load your penalty history." : null}

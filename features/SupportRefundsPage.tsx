@@ -10,7 +10,8 @@ import { formatVND } from "../components/formatPrice";
 import { queryKeys } from "../configs/queryKeys";
 import { useAuth } from "../hooks/useAuth";
 import { useApiQuery } from "../hooks/useApi";
-import { completeOrderRefund, getOrderRefunds, getRefundEvidence, refundEvidenceError, requestOrderRefund, uploadRefundEvidence } from "../service/supportOperationsService";
+import { completeOrderRefund, getOrderRefunds, getRefundEvidence, getRefundTransferQr, refundEvidenceError, requestOrderRefund, uploadRefundEvidence } from "../service/supportOperationsService";
+import { refundAccountSummary } from "../components/RefundAccountFields";
 import type { Refund, RefundEvidence, RefundEvidenceInput, RefundInput } from "../types/supportOperationsType";
 import { MAX_REFUND_EVIDENCE_FILES } from "../types/supportOperationsType";
 import { useAdminAction } from "./useAdminAction";
@@ -43,6 +44,39 @@ function RefundEvidenceFile({ refundId, file, index }: { refundId: string; file:
   </li>;
 }
 
+function RefundRecipient({ refund }: { refund: Refund }) {
+  const auth = useAuth();
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+  const current = useRef<string | null>(null);
+  const recipient = refund.recipient;
+  const open = refund.status === "REQUESTED";
+  useEffect(() => () => { controller.current?.abort(); if (current.current) URL.revokeObjectURL(current.current); }, []);
+  const load = () => {
+    controller.current?.abort();
+    const next = new AbortController(); controller.current = next;
+    setLoading(true); setError("");
+    getRefundTransferQr(refund.refundId, { context: auth.requestContext, signal: next.signal })
+      .then((blob) => { if (next.signal.aborted) return; const link = URL.createObjectURL(blob); if (current.current) URL.revokeObjectURL(current.current); current.current = link; setUrl(link); })
+      .catch(() => { if (!next.signal.aborted) setError("Unable to create the transfer QR. Try again."); })
+      .finally(() => { if (!next.signal.aborted) setLoading(false); });
+  };
+  if (!recipient) return open ? <p role="status" className="mt-4 rounded-sm border border-warning/30 bg-warning/10 p-4 text-sm">The buyer has not added a refund bank account yet. Ask the buyer to add one under Profile → Refund bank account, then reload this refund.</p> : null;
+  return <section aria-label="Refund recipient" className="mt-4 rounded-sm border border-border p-4 text-sm">
+    <p className="text-xs text-muted-foreground">Transfer to</p>
+    <p className="mt-1 font-medium" data-testid="refund-recipient">{refundAccountSummary(recipient)}</p>
+    <p className="mt-1 text-xs text-muted-foreground">{recipient.locked ? "Fixed by the first transfer receipt." : "Follows the buyer’s refund account until the first receipt is uploaded."}</p>
+    {open && <div className="mt-3 flex flex-wrap items-start gap-4">
+      {url ? <img src={url} alt={`VietQR to transfer ${formatVND(String(refund.amount))} to the buyer`} className="size-48 rounded-sm border border-border bg-white" /> :
+        <button type="button" className={sellerButton} disabled={loading} onClick={load}>{loading ? "Creating QR…" : "Show transfer QR"}</button>}
+      {url && <p className="max-w-64 text-xs text-muted-foreground">Scan with the bank app. The amount and the reference NEXUS RF {refund.refundId.slice(0, 8).toUpperCase()} are filled in.</p>}
+      {error && <p role="alert" className="basis-full text-danger">{error}</p>}
+    </div>}
+  </section>;
+}
+
 function RefundTransferPanel({ refund, root, close, done }: { refund: Refund; root: QueryKey; close: () => void; done: () => void }) {
   const [file, setFile] = useState<File | null>(null); const [bankReference, setBankReference] = useState("");
   const [fileError, setFileError] = useState(""); const [picker, setPicker] = useState(0);
@@ -51,6 +85,7 @@ function RefundTransferPanel({ refund, root, close, done }: { refund: Refund; ro
   const open = refund.status === "REQUESTED"; const hasEvidence = refund.evidence.length > 0;
   return <SellerPanel title={open ? "Confirm manual refund" : "Refund transfer receipts"}>
     {open ? <p className="text-sm">Transfer {formatVND(String(refund.amount))} to the buyer by bank, then upload the transfer receipt with its bank reference. The refund can be completed only after at least one receipt is attached.</p> : <p className="text-sm">This refund was completed. The receipts below were recorded as proof of the manual transfer.</p>}
+    <RefundRecipient key={refund.recipient ? `${refund.recipient.bankCode}:${refund.recipient.accountLast4}:${refund.recipient.accountHolderName}` : "none"} refund={refund} />
     {hasEvidence ? <ul aria-label="Transfer receipts" className="mt-4 grid gap-2">{refund.evidence.map((item, index) => <RefundEvidenceFile key={item.evidenceId} refundId={refund.refundId} file={item} index={index} />)}</ul> : <p role="status" className="mt-4 rounded-sm border border-dashed border-border p-4 text-sm text-muted-foreground">No transfer receipt uploaded yet.</p>}
     {open && refund.evidence.length < MAX_REFUND_EVIDENCE_FILES && <form className="mt-4 space-y-4" onSubmit={(event) => {
       event.preventDefault(); if (!file) { setFileError("Choose the transfer receipt file."); return; }

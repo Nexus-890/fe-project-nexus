@@ -45,6 +45,7 @@ export const queryKeys = {
   },
   account: {
     addresses: (sessionId: number) => ["account", sessionId, "addresses"] as const,
+    refundAccount: (sessionId: number) => ["account", sessionId, "refund-account"] as const,
     sellerApplication: (sessionId: number) => ["account", sessionId, "seller-application"] as const,
     phoneVerification: (sessionId: number) => ["account", sessionId, "phone-verification"] as const,
     reputation: (sessionId: number) => ["account", sessionId, "reputation"] as const,

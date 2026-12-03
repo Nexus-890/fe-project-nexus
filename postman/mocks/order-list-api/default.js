@@ -34,7 +34,7 @@ const initialHistories = () => Object.fromEntries(initialOrders().map((entry, in
   ...(entry.status === "PENDING" ? [] : [historyEntry(entry, index * 10 + 2, "PENDING", entry.status,
     entry.status === "PAID" ? "Payment confirmed" : "Changed my mind")]),
 ]]));
-const initialEvidence = () => ({ reads: [], details: [], histories: [], cancellations: [], receiptConfirmations: [], receiptIssues: [], shipments: [], ratingReads: [], ratingWrites: [], reputations: [], rejected: 0 });
+const initialEvidence = () => ({ reads: [], details: [], histories: [], cancellations: [], receiptConfirmations: [], receiptIssues: [], shipments: [], ratingReads: [], ratingWrites: [], reputations: [], refundAccounts: [], rejected: 0 });
 // Detail/history refetches run together. Serialize read/modify/write evidence so
 // one endpoint cannot overwrite another endpoint's recorded request.
 let evidenceQueue = Promise.resolve();
@@ -88,6 +88,7 @@ const server = http.createServer(async (req, res) => {
     await pm.state.set("order-list-api:detail-mode", "success");
     await pm.state.set("order-list-api:rating-mode", "success");
     await pm.state.set("order-list-api:ratings", []);
+    await pm.state.set("order-list-api:refund-account", null);
     return json(res, {});
   }
   if (url.pathname === "/test/mode") {
@@ -147,6 +148,20 @@ const server = http.createServer(async (req, res) => {
     return forward(req, res, Number(process.env.NEXUS_TEST_PROVIDER_PORT || process.env.NEXUS_OIDC_SIM_PORT || 3913), `/api${req.url}`);
   if (url.pathname === "/v1/categories/tree" || url.pathname === "/v1/products" || url.pathname === "/v1/products/search")
     return forward(req, res, Number(process.env.NEXUS_TEST_API_PORT || 3911), `/api${req.url}`);
+  if (url.pathname === "/v1/payments/refund-account/me") {
+    const authorized = /^Bearer .+/.test(req.headers.authorization || "");
+    if (!authorized) return problem(res, 401, "UNAUTHENTICATED", "Sign in to manage your refund account.");
+    if (req.method === "GET") return json(res, success(await pm.state.get("order-list-api:refund-account") || null));
+    if (req.method === "PUT") {
+      const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+      await recordEvidence("refundAccounts", { method: req.method, authorized, bankCode: body.bankCode, accountLast4: String(body.accountNumber || "").slice(-4), accountHolderName: body.accountHolderName });
+      if (!/^\d{6}$/.test(body.bankCode || "") || !/^\d{4,25}$/.test(body.accountNumber || "") || !String(body.accountHolderName || "").trim())
+        return problem(res, 400, "PAYMENT_REFUND_ACCOUNT_INVALID", "Refund bank account details are invalid");
+      const saved = { bankCode: body.bankCode, accountLast4: body.accountNumber.slice(-4), accountHolderName: body.accountHolderName.trim(), updatedAt: new Date().toISOString() };
+      await pm.state.set("order-list-api:refund-account", saved);
+      return json(res, success(saved));
+    }
+  }
   if (url.pathname === "/v1/shipments" && req.method === "GET") {
     const authorized = /^Bearer .+/.test(req.headers.authorization || "");
     const orderId = url.searchParams.get("orderId");

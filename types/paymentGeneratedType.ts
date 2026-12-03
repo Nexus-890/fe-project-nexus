@@ -108,6 +108,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/refunds/{id}/transfer-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** VietQR for transferring an open refund to the buyer's refund account */
+        get: operations["getRefundTransferQr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/refund-account/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in buyer's refund bank account, masked; data is null when none is saved */
+        get: operations["getOwnRefundAccount"];
+        /**
+         * Save or replace the signed-in buyer's refund bank account
+         * @description Open refunds without a transfer receipt follow the new account; a refund whose receipt is uploaded keeps the account it was paid to.
+         */
+        put: operations["saveOwnRefundAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/refunds/{id}/evidence/{evidenceId}": {
         parameters: {
             query?: never;
@@ -777,6 +815,34 @@ export interface components {
             /** Format: date-time */
             completedAt: string | null;
             evidence: components["schemas"]["RefundEvidence"][];
+            recipient: components["schemas"]["RefundRecipient"] | null;
+        };
+        /** @description Masked account the refund goes to. locked is true once a transfer receipt fixed the account. */
+        RefundRecipient: {
+            bankCode: string;
+            accountLast4: string;
+            accountHolderName: string;
+            locked: boolean;
+        };
+        RefundAccount: {
+            bankCode: string;
+            accountLast4: string;
+            accountHolderName: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RefundAccountRequest: {
+            /** @description NAPAS BIN of a bank that supports account transfers */
+            bankCode: string;
+            accountNumber: string;
+            accountHolderName: string;
+        };
+        RefundAccountApiResponse: {
+            /** @default 0 */
+            code: number;
+            /** @default response success */
+            message: string;
+            data: components["schemas"]["RefundAccount"] | null;
         };
         RefundEvidence: {
             /** Format: uuid */
@@ -2149,6 +2215,117 @@ export interface operations {
             };
             /** @description Private evidence storage is not configured */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getRefundTransferQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description NAPAS account-transfer QR for the refund amount, reference NEXUS RF plus the refund id prefix */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            /** @description Unknown refund (PAYMENT_REFUND_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Refund already completed (PAYMENT_REFUND_COMPLETED) or the buyer has no refund account (PAYMENT_REFUND_RECIPIENT_MISSING) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOwnRefundAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Masked refund account or null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundAccountApiResponse"];
+                };
+            };
+            /** @description Authentication is required (UNAUTHENTICATED) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveOwnRefundAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved account, masked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundAccountApiResponse"];
+                };
+            };
+            /** @description Bank is not a supported NAPAS transfer bank, or the number or holder name is invalid (PAYMENT_REFUND_ACCOUNT_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Authentication is required (UNAUTHENTICATED) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
