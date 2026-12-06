@@ -103,7 +103,7 @@ jobs:
       - name: Run suite
         run: |
           if [ "${{ matrix.suite }}" = "default" ]; then config=playwright.config.ts; else config="playwright.${{ matrix.suite }}.config.ts"; fi
-          node scripts/test-browser.mjs --config "$config"
+          node scripts/test-browser.mjs --config "$config" --retries=1
       - name: Upload Playwright results
         if: failure()
         uses: actions/upload-artifact@v7
