@@ -162,8 +162,9 @@ test("retry after a lost success response keeps its key and creates one bid", as
   await expect(page.getByRole("main").getByRole("alert").filter({ hasText: /response was lost|retry/i })).toBeVisible();
   await page.getByRole("button", { name: "Retry same bid", exact: true }).click();
   await expect.poll(async () => (await evidence(request)).bidRequests.length).toBe(2);
+  await expect.poll(async () => (await evidence(request)).bidWrites).toBe(1);
   const result = await evidence(request);
-  expect(result.bidWrites).toBe(1);
+  expect(result.bidRequests).toHaveLength(2);
   expect(result.bidRequests[0].key).toBe(result.bidRequests[1].key);
   expect(result.bidRequests[0].amount).toBe(result.bidRequests[1].amount);
 });
