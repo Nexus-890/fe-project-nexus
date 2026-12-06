@@ -1,0 +1,127 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, types, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: fe-project-nexus
+      - name: Pick the matching backend branch
+        id: backend
+        run: |
+          branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          if git ls-remote --exit-code --heads "https://github.com/${{ github.repository_owner }}/be-project-nexus.git" "$branch" > /dev/null; then
+            echo "ref=$branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=develop" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/be-project-nexus
+          ref: ${{ steps.backend.outputs.ref }}
+          path: be-project-nexus
+          sparse-checkout: docs/api
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: fe-project-nexus/package-lock.json
+      - name: Install dependencies
+        working-directory: fe-project-nexus
+        run: npm ci
+      - name: Lint
+        working-directory: fe-project-nexus
+        run: npm run lint
+      - name: Type check
+        working-directory: fe-project-nexus
+        run: npm run typecheck
+      - name: Generated API types match the backend contracts
+        working-directory: fe-project-nexus
+        run: npm run generate:types:check
+      - name: Unit tests
+        working-directory: fe-project-nexus
+        run: npm run test:unit
+      - name: Production build
+        working-directory: fe-project-nexus
+        run: |
+          cp .env.example .env.production.local
+          npm run build
+
+  browser:
+    name: Browser tests (${{ matrix.suite }})
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - default
+          - account
+          - admin
+          - admin-catalog
+          - auction
+          - auction-list
+          - auth
+          - backoffice
+          - cart
+          - checkout
+          - manual-payouts
+          - notification-settings
+          - operations
+          - orders
+          - payment
+          - profile
+          - promotions
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run suite
+        run: |
+          if [ "${{ matrix.suite }}" = "default" ]; then config=playwright.config.ts; else config="playwright.${{ matrix.suite }}.config.ts"; fi
+          node scripts/test-browser.mjs --config "$config"
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-${{ matrix.suite }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Scan with gitleaks
+        run: >
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0
+          detect --source /repo --redact --no-banner --exit-code 1
